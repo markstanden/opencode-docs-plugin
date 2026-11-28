@@ -1844,8 +1844,9 @@ test("M08: an unreadable directory is recorded as evidence, not an empty success
         ]) {
             try {
                 chmodSync(candidate, 0o755);
-            } catch {
-                /* already gone */
+            } catch (error) {
+                // A vanished temp file is expected; anything else must fail.
+                assert.equal((error as { code?: string }).code, "ENOENT");
             }
         }
         rmRoot(root);
