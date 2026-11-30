@@ -251,12 +251,12 @@ test("credits a packed-plugin native add whose host trail kept the JSON string",
 
     // Act
     const { lines } = await serve(lakes, { lake: "docs", add });
+
+    // Assert
     const verification = verify(lines, {
         lake: "docs",
         add: JSON.stringify(add),
     });
-
-    // Assert
     assert.equal(verification.state, "verified");
     assert.equal(verification.credited.length, 1);
     assert.deepEqual(verification.rejected, []);
@@ -287,12 +287,12 @@ for (const [behaviour, nestedLake] of [
             lake: "docs",
             add,
         });
+
+        // Assert
         const verification = verify(lines, {
             lake: "docs",
             add: { ...add, lake: nestedLake },
         });
-
-        // Assert
         assert.equal(verification.state, "verified");
         assert.equal(verification.credited.length, 1);
         assert.deepEqual(verification.rejected, []);
@@ -309,9 +309,9 @@ test("refuses credit for a successful write corroborated only by a nested lake",
 
     // Act
     const { lines, result } = await serve(lakes, { add });
-    const verification = verify(lines, { add: { ...add, lake: "docs" } });
 
     // Assert
+    const verification = verify(lines, { add: { ...add, lake: "docs" } });
     assertServedWrite(result);
     assert.equal(verification.state, "verified");
     assert.deepEqual(verification.credited, []);

@@ -91,24 +91,30 @@ async function setup(
 
 describe("setup", () => {
     it("registers the docs tools, command and skill", async () => {
+        // Act
         const added = await setup(tempDir());
 
+        // Assert
         assert.equal(added.tools.length, 2);
         assert.equal(added.commands.length, 1);
         assert.equal(added.skills.length, 1);
     });
 
     it("names the native tool docs and the Code Mode twin docs_search", async () => {
+        // Act
         const added = await setup(tempDir());
 
+        // Assert
         assert.equal((added.tools[0] as { name: string }).name, "docs");
         assert.equal((added.tools[1] as { name: string }).name, "docs_search");
         assert.equal((added.commands[0] as { name: string }).name, "docs");
     });
 
     it("registers the twin for Code Mode under the docs namespace", async () => {
+        // Act
         const added = await setup(tempDir());
 
+        // Assert
         assert.deepEqual((added.tools[0] as { options: unknown }).options, {
             codemode: false,
         });
@@ -119,15 +125,20 @@ describe("setup", () => {
     });
 
     it("registers the skill with the shipped doctrine as its content", async () => {
+        // Arrange
         const added = await setup(tempDir());
+
+        // Act
         const skill = added.skills[0] as { id: string; content: string };
 
+        // Assert
         assert.equal(skill.id, "docs");
         assert.match(skill.content, /Open questions/);
         assert.match(skill.content, /`tools\.docs\.docs_search/);
     });
 
     it("writes a doc through the tool the setup registered", async () => {
+        // Arrange
         const dir = tempDir();
         mkdirSync(join(dir, "docs"), { recursive: true });
         const added = await setup(dir);
@@ -138,6 +149,7 @@ describe("setup", () => {
             ) => Promise<{ content: unknown }>;
         };
 
+        // Act
         await tool.execute(
             {
                 add: {
@@ -153,12 +165,14 @@ describe("setup", () => {
             {} as never,
         );
 
+        // Assert
         const written = readFileSync(join(dir, "docs/aa/fresh.md"), "utf8");
         assert.match(written, /^---\nArea: aa\n/);
         assert.match(written, /# Fresh/);
     });
 
     it("checks a doc through the command the setup registered", async () => {
+        // Arrange
         const dir = tempDir();
         mkdirSync(join(dir, "docs/aa"), { recursive: true });
         writeFileSync(
@@ -170,15 +184,18 @@ describe("setup", () => {
             execute: (input: unknown) => Promise<void>;
         };
 
+        // Act
         await command.execute({
             sessionID: "ses_test",
             prompt: { text: "check" },
         } as never);
 
+        // Assert
         assert.match(added.sent[0] ?? "", /aa\/bad\.md/);
     });
 
     it("appends the unversioned-root note to the command's check", async () => {
+        // Arrange
         const dir = tempDir();
         mkdirSync(join(dir, "docs/aa"), { recursive: true });
         writeFileSync(
@@ -190,15 +207,18 @@ describe("setup", () => {
             execute: (input: unknown) => Promise<void>;
         };
 
+        // Act
         await command.execute({
             sessionID: "ses_test",
             prompt: { text: "check" },
         } as never);
 
+        // Assert
         assert.match(added.sent[0] ?? "", /not inside a git work tree/);
     });
 
     it("roots the tool at the configured root option", async () => {
+        // Arrange
         const lake = tempDir();
         const added = await setup(tempDir(), { root: lake });
         const tool = added.tools[0] as {
@@ -208,6 +228,7 @@ describe("setup", () => {
             ) => Promise<{ content: unknown; metadata?: unknown }>;
         };
 
+        // Act
         await tool.execute(
             {
                 add: {
@@ -223,6 +244,7 @@ describe("setup", () => {
             {} as never,
         );
 
+        // Assert
         // The doc lands in the lake, not the session location's docs/.
         const written = readFileSync(join(lake, "aa/fresh.md"), "utf8");
         assert.match(written, /^---\nArea: aa\n/);
@@ -313,6 +335,7 @@ describe("setup", () => {
     });
 
     it("appends the miss nudge to content parts", async () => {
+        // Arrange
         const added = await setup(tempDir());
         const hook = added.toolHooks["execute.after"] as (
             event: never,
@@ -327,8 +350,10 @@ describe("setup", () => {
             },
         };
 
+        // Act
         await hook(event as never);
 
+        // Assert
         const content = (event.result as { content: unknown }).content;
         assert.ok(Array.isArray(content));
         assert.match(
@@ -362,11 +387,13 @@ describe("setup", () => {
     });
 
     it("stays quiet when the hook event is malformed", async () => {
+        // Arrange
         const added = await setup(tempDir());
         const hook = added.toolHooks["execute.after"] as (
             event: never,
         ) => unknown;
 
+        // Act & Assert
         await assert.doesNotReject(async () => {
             await hook({
                 tool: "grep",
@@ -378,7 +405,8 @@ describe("setup", () => {
         });
     });
 
-    it("reads base lakes from lakesFile and keeps the wiki read-only", async () => {
+    it("reads base lakes from lakesFile", async () => {
+        // Arrange
         const dir = tempDir();
         const wiki = tempDir();
         writeFileSync(
@@ -403,7 +431,40 @@ describe("setup", () => {
             }>;
         };
 
+        // Act
         const found = await tool.execute({ search: "zqx9" }, {} as never);
+
+        // Assert
+        assert.match(String(found.content), /wiki:page\.md/);
+    });
+
+    it("keeps the wiki read-only", async () => {
+        // Arrange
+        const dir = tempDir();
+        const wiki = tempDir();
+        writeFileSync(
+            join(wiki, "page.md"),
+            "# Page\n\nA unique wiki phrase zqx9.\n",
+        );
+        const base = join(tempDir(), "lakes.json");
+        writeFileSync(
+            base,
+            JSON.stringify({
+                lakes: [{ class: "wiki", root: wiki, name: "wiki" }],
+            }),
+        );
+        const added = await setup(dir, { lakesFile: base });
+        const tool = added.tools[0] as {
+            execute: (
+                input: unknown,
+                context: unknown,
+            ) => Promise<{
+                content: unknown;
+                metadata?: { written?: boolean };
+            }>;
+        };
+
+        // Act
         const addedToWiki = await tool.execute(
             {
                 lake: "wiki",
@@ -420,12 +481,13 @@ describe("setup", () => {
             {} as never,
         );
 
-        assert.match(String(found.content), /wiki:page\.md/);
+        // Assert
         assert.equal(addedToWiki.metadata?.written, false);
         assert.match(String(addedToWiki.content), /read-only/);
     });
 
     it("nudges a grep miss once per session through the tool hook", async () => {
+        // Arrange
         const added = await setup(tempDir());
         const hook = added.toolHooks["execute.after"] as (
             event: never,
@@ -437,10 +499,14 @@ describe("setup", () => {
             input: { pattern: "queue backend" },
             result: { content: "No matches found" },
         };
+        const events = [event, event];
 
-        await hook(event as never);
-        await hook(event as never);
+        // Act
+        for (const each of events) {
+            await hook(each as never);
+        }
 
+        // Assert
         const content = String((event.result as { content: unknown }).content);
         assert.match(content, /`docs search`/);
         assert.match(content, /queue backend/);
@@ -448,11 +514,11 @@ describe("setup", () => {
     });
 
     it("stays quiet once the session has used the docs tool", async () => {
+        // Arrange
         const added = await setup(tempDir());
         const hook = added.toolHooks["execute.after"] as (
             event: never,
         ) => unknown;
-
         await hook({
             tool: "docs",
             status: "completed",
@@ -467,18 +533,21 @@ describe("setup", () => {
             input: {},
             result: { content: "No matches found" },
         };
+
+        // Act
         await hook(miss as never);
 
+        // Assert
         assert.equal(miss.result.content, "No matches found");
     });
 
     it("counts a /docs command use as consulting the lake", async () => {
+        // Arrange
         const dir = tempDir();
         const added = await setup(dir);
         const command = added.commands[0] as {
             execute: (input: unknown) => Promise<void>;
         };
-
         await command.execute({
             sessionID: "ses_cmd",
             prompt: { text: "check" },
@@ -493,20 +562,26 @@ describe("setup", () => {
         const hook = added.toolHooks["execute.after"] as (
             event: never,
         ) => unknown;
+
+        // Act
         await hook(miss as never);
 
+        // Assert
         assert.equal(miss.result.content, "No matches found");
     });
 
     it("injects the record nudge into compaction requests", async () => {
+        // Arrange
         const added = await setup(tempDir());
         const hook = added.sessionHooks["compaction"] as (
             input: never,
         ) => unknown;
         const compaction = { system: [] as unknown[] };
 
+        // Act
         await hook(compaction as never);
 
+        // Assert
         assert.equal(compaction.system.length, 1);
         assert.match(
             String((compaction.system[0] as { text: string })?.text ?? ""),
@@ -515,13 +590,16 @@ describe("setup", () => {
     });
 
     it("registers no hooks when nudge is false", async () => {
+        // Act
         const added = await setup(tempDir(), { nudge: false });
 
+        // Assert
         assert.deepEqual(Object.keys(added.toolHooks), []);
         assert.deepEqual(Object.keys(added.sessionHooks), []);
     });
 
     it("throws at setup on a non-boolean nudge", async () => {
+        // Act & Assert
         await assert.rejects(
             setup(tempDir(), { nudge: "off" }),
             /must be a boolean/,

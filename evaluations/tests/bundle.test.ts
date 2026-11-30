@@ -39,6 +39,9 @@ const PROVENANCE_KEYS = new Set([
     "resumableByOtc",
 ]);
 
+// Why use assertion-in-loop here: every path-bearing manifest member must
+// resolve inside the checkout; that coverage is the one behaviour, and the
+// message names the offending member.
 test("every manifest path member resolves inside the checkout", () => {
     // Arrange: traverse every string in the manifest, so a new path-bearing
     // member cannot escape the check by not being in a hand-kept key list.
@@ -90,6 +93,9 @@ test("the manifest points at the suite and campaign the checks read", () => {
     assert.deepEqual(observed, expected);
 });
 
+// Why use assertion-in-loop here: every declared OTC case must carry a prompt
+// and an existing seed; that completeness is the one behaviour, and each
+// message names the offending case.
 test("every OTC case declares a prompt and an existing seed", () => {
     // Arrange
     const cases = suite.cases as Array<{
@@ -134,6 +140,9 @@ test("every OTC case declares its expected outcome", () => {
     assert.deepEqual(missing, []);
 });
 
+// Why use assertion-in-loop here: every declared OTC case must carry hidden
+// truth and a unique, existing primary checker; that completeness is the one
+// behaviour, and each message names the offending case.
 test("every OTC case declares hidden truth and an existing primary checker", () => {
     // Arrange: truth is judge context and never mounted in a trial; the
     // checker is product-owned and staged by OTC.
@@ -202,6 +211,9 @@ test("the campaign schedules every suite case in an explicit slot", () => {
     assert.deepEqual(coverage, { unknown: [], unscheduled: [] });
 });
 
+// Why use assertion-in-loop here: every include member the single plugin arm
+// stages must exist; that staging is the one behaviour, and the message names
+// the missing member.
 test("the campaign stages the shipped product on its single plugin arm", () => {
     // Arrange
     const schedule = campaign.schedule as {
@@ -228,6 +240,10 @@ test("the campaign stages the shipped product on its single plugin arm", () => {
     }
 });
 
+// Why use process-spawn here: the subject is the installed pinned otc
+// artifact, run synchronously against the fixed campaign from a local working
+// directory — no network, container or ambient checkout state; its exit status
+// and stdout are the assertion.
 test("the installed pinned otc validates the campaign from an unrelated directory", () => {
     // Arrange: the proof is the installed binary, not this checkout's code.
     const binary = join(EVALUATIONS, "node_modules", ".bin", "otc");

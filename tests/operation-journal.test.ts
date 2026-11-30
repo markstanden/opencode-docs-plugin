@@ -164,13 +164,15 @@ test("journal: a thrown call is recorded as an error and rethrown", async () => 
             throw new Error("boom");
         },
     });
-    // Act / Assert
+    // Act & Assert
     await withJournal(journal.path, async () => {
         await assert.rejects(
             tool.execute({ search: "anything" }, {} as never),
             /boom/,
         );
     });
+
+    // Assert
     const record = JSON.parse(
         readFileSync(journal.path, "utf8").split("\n")[0] ?? "{}",
     );

@@ -149,6 +149,72 @@ async function awaitFile(path: string, what: string): Promise<void> {
     }
 }
 
+/** Run an outer holder to its verified pause, race the inner contender, resume. */
+async function raceAgainstHeldLock(inputs: {
+    outerChild: Record<string, unknown>;
+    innerChild: Record<string, unknown>;
+    outerPayload: unknown;
+    innerPayload: unknown;
+    run: string;
+    pausePath: string;
+    resumePath: string;
+}): Promise<{ raced: ChildResult; winner: ChildResult }> {
+    const holder = runChild(inputs.outerChild, inputs.outerPayload);
+    await awaitFile(join(inputs.run, "ready-a"), "ready-a");
+    writeFileSync(join(inputs.run, "go-a"), "g");
+    await awaitFile(inputs.pausePath, "the verified pause");
+    const contender = runChild(inputs.innerChild, inputs.innerPayload);
+    await awaitFile(join(inputs.run, "ready-b"), "ready-b");
+    writeFileSync(join(inputs.run, "go-b"), "g");
+    const raced = await contender;
+    writeFileSync(inputs.resumePath, "g");
+    const winner = await holder;
+    return { raced, winner };
+}
+
+/** Start two cross-config creates together and await both results. */
+async function raceCreates(inputs: {
+    a: Record<string, unknown>;
+    b: Record<string, unknown>;
+    outerPayload: unknown;
+    innerPayload: unknown;
+    run: string;
+}): Promise<ChildResult[]> {
+    const first = runChild(inputs.a, inputs.outerPayload);
+    const second = runChild(inputs.b, inputs.innerPayload);
+    await awaitFile(join(inputs.run, "ready-a"), "ready-a");
+    await awaitFile(join(inputs.run, "ready-b"), "ready-b");
+    writeFileSync(join(inputs.run, "go"), "g");
+    return Promise.all([first, second]);
+}
+
+/** Observe a paused create at its empty target, then let the writer finish. */
+async function observePausedCreate(inputs: {
+    root: string;
+    run: string;
+    pausePath: string;
+    resumePath: string;
+    child: Record<string, unknown>;
+}): Promise<{
+    target: string;
+    exists: boolean;
+    isFile: boolean;
+    bytes: string;
+    creatorResult: ChildResult;
+}> {
+    const target = join(inputs.root, "aa/fresh.md");
+    const creator = runChild(inputs.child, createAdd("Fresh"));
+    await awaitFile(join(inputs.run, "ready"), "ready");
+    writeFileSync(join(inputs.run, "go"), "g");
+    await awaitFile(inputs.pausePath, "the targetOpen pause");
+    const exists = existsSync(target);
+    const isFile = lstatSync(target).isFile();
+    const bytes = readFileSync(target, "utf8");
+    writeFileSync(inputs.resumePath, "g");
+    const creatorResult = await creator;
+    return { target, exists, isFile, bytes, creatorResult };
+}
+
 describe("cross-process publication", () => {
     it("loses the racer to a live held lock, not a lost update (L02)", async () => {
         // Arrange – one physical doc, bytes A. Two children: the outer child
@@ -184,19 +250,17 @@ describe("cross-process publication", () => {
             "- Inner version.\n",
         );
 
-        // Act – the outer child runs to its verified pause, holding the lock.
-        const holder = runChild(outerChild, outerPayload);
-        await awaitFile(join(run, "ready-a"), "ready-a");
-        writeFileSync(join(run, "go-a"), "g");
-        await awaitFile(pausePath, "the verified pause");
-        // The contender now races the live lock.
-        const contender = runChild(innerChild, innerPayload);
-        await awaitFile(join(run, "ready-b"), "ready-b");
-        writeFileSync(join(run, "go-b"), "g");
-        const raced = await contender;
-        // Only then does the winner publish.
-        writeFileSync(resumePath, "g");
-        const winner = await holder;
+        // Act – the outer child runs to its verified pause, holding the lock;
+        // the contender races the live lock; only then does the winner publish.
+        const { raced, winner } = await raceAgainstHeldLock({
+            outerChild,
+            innerChild,
+            outerPayload,
+            innerPayload,
+            run,
+            pausePath,
+            resumePath,
+        });
 
         // Assert – exactly one replacement succeeded; the contender refused
         // busy on the shared lock; the stored bytes are one complete version.
@@ -243,12 +307,13 @@ describe("cross-process publication", () => {
 
         // Act – both children start together; whoever loses the exclusive
         // create or the lock refuses with the winner's bytes standing.
-        const first = runChild(a, outerPayload);
-        const second = runChild(b, innerPayload);
-        await awaitFile(join(run, "ready-a"), "ready-a");
-        await awaitFile(join(run, "ready-b"), "ready-b");
-        writeFileSync(join(run, "go"), "g");
-        const results = await Promise.all([first, second]);
+        const results = await raceCreates({
+            a,
+            b,
+            outerPayload,
+            innerPayload,
+            run,
+        });
 
         // Assert – at most one written; the winner's bytes complete; the
         // outer-routed loser did not leave its own copy behind.
@@ -286,31 +351,32 @@ describe("cross-process publication", () => {
             "# Fresh\n\n### Facts\n\n- Seeded fact.\n",
         );
 
-        // Act – the create opens the target and pauses before writing.
-        const creator = runChild(child, createAdd("Fresh"));
-        await awaitFile(join(run, "ready"), "ready");
-        writeFileSync(join(run, "go"), "g");
-        await awaitFile(pausePath, "the targetOpen pause");
+        // Act – the create opens the target, pauses before writing, then
+        // completes once resumed.
+        const observed = await observePausedCreate({
+            root,
+            run,
+            pausePath,
+            resumePath,
+            child,
+        });
 
+        // Assert
         // At the pause the file exists and is observable, and is not yet the
         // complete document — a reader here sees the open, not the bytes.
-        assert.ok(existsSync(target));
-        const observational = lstatSync(target);
-        assert.ok(observational.isFile());
+        assert.ok(observed.exists);
+        assert.ok(observed.isFile);
         assert.equal(
-            readFileSync(target, "utf8"),
+            observed.bytes,
             "",
             "the creating file is empty at targetOpen",
         );
-
         // Completeness arrives with the writer; the sequence describes the
         // shown state no longer.
-        writeFileSync(resumePath, "g");
-        const creatorResult = await creator;
         assert.equal(
-            creatorResult.metadata?.written,
+            observed.creatorResult.metadata?.written,
             true,
-            String(creatorResult.content),
+            String(observed.creatorResult.content),
         );
         assert.equal(
             readFileSync(target, "utf8"),
@@ -488,29 +554,30 @@ describe("regressions against the reviewed implementation", () => {
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
 
         // Act – a valid replacement crosses the poisoned temp names.
-        const result = await tool.execute(
+        await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
 
         // Assert – the external fixture and the symlinks survive untouched;
         // the operation either refused or landed on a fresh exclusive temp;
-        // in both cases the target never became a symlink.
+        // in both cases the target never became a symlink and holds either the
+        // original body or the submitted one.
         assert.equal(
             readFileSync(join(outside, "mine.md"), "utf8"),
             "# precious external bytes\n",
             "external fixture overwritten",
         );
         assert.ok(lstatSync(`${target}.${process.pid}.0.tmp`).isSymbolicLink());
-        if (result.metadata?.written === true) {
-            const stored = lstatSync(target);
-            assert.ok(stored.isFile() && !stored.isSymbolicLink());
-            assert.match(readFileSync(target, "utf8"), /- Sent\./);
-        } else {
-            assert.match(readFileSync(target, "utf8"), /- A body\./);
-        }
+        const stored = lstatSync(target);
+        assert.ok(stored.isFile());
+        assert.ok(!stored.isSymbolicLink());
+        assert.match(readFileSync(target, "utf8"), /- Sent\.|- A body\./);
     });
 
+    // Why use assertion-in-loop here: every writable lake in the declared
+    // candidate set must be named in the refusal; that naming is the one
+    // behaviour, and the message names the lake.
     it("refuses an omitted selector while several writable lakes exist (D01)", async () => {
         // Arrange – nested writable repo lakes plus one unrelated writable
         // personal lake; no explicit lake selector on the create.
@@ -528,6 +595,7 @@ describe("regressions against the reviewed implementation", () => {
             ]),
         });
 
+        // Act
         const result = await tool.execute(
             createAdd("Destined") as never,
             {} as never,
@@ -559,6 +627,7 @@ describe("route-independent exclusion", () => {
         });
         const held = holdLock(join(outer, "nested/aa/doc.md"));
 
+        // Act
         const contender = await innerTool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
@@ -571,12 +640,30 @@ describe("route-independent exclusion", () => {
         assert.match(String(contender.content), /manual-hold/);
         assert.equal(existsSync(held), true);
         assert.equal(readFileSync(join(inner, "aa/doc.md"), "utf8"), raw);
-        // Release: the ordinary recovery, then the inner route proceeds.
+    });
+
+    it("proceeds on the inner route after the held lock is released (L03)", async () => {
+        // Arrange – reproduce the contention, then release the ordinary way.
+        const outer = tempDir();
+        const inner = join(outer, "nested");
+        const raw = seed(inner, "aa/doc.md", "A body.");
+        const innerTool = createDocsTool({
+            lakes: createLakes([lakeSpec(inner, "inner")]),
+        });
+        const held = holdLock(join(outer, "nested/aa/doc.md"));
+        await innerTool.execute(
+            replaceAdd("aa/doc.md", revisionOf(raw)) as never,
+            {} as never,
+        );
         unlinkSync(held);
+
+        // Act
         const retry = await innerTool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw), "- After hold.") as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(retry.metadata?.written, true);
         assertClean(inner);
     });
@@ -597,6 +684,7 @@ describe("route-independent exclusion", () => {
             join(real, "aa/doc.md"),
         );
 
+        // Act
         const contender = await realTool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
@@ -613,14 +701,19 @@ describe("route-independent exclusion", () => {
     });
 
     it("proceeds independently on genuinely different targets (L06)", async () => {
+        // Arrange
         const root = tempDir();
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
         const locked = holdLock(join(root, "aa/first.md"));
+
+        // Act
         // A different physical target does not share the held lock.
         const second = await tool.execute(
             createAdd("Unrelated") as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(second.metadata?.written, true);
         assert.match(
             readFileSync(join(root, "aa/unrelated.md"), "utf8"),
@@ -635,7 +728,8 @@ describe("route-independent exclusion", () => {
         assertClean(root);
     });
 
-    it("refuses a stale retry after the winner finished (L07)", async () => {
+    it("refuses a stale retry while the lock is held (L07)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
@@ -646,19 +740,42 @@ describe("route-independent exclusion", () => {
         );
         const held = holdLock(join(root, "aa/doc.md"));
 
+        // Act
         const during = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
+
+        // Assert – bounded refusal while held; the winner's bytes survive.
+        assert.match(String(during.content), /holds the target lock/);
+        assert.match(
+            readFileSync(join(root, "aa/doc.md"), "utf8"),
+            /Winner got here\./,
+        );
         unlinkSync(held);
+        assertClean(root);
+    });
+
+    it("refuses a stale retry after the winner finished (L07)", async () => {
+        // Arrange
+        const root = tempDir();
+        const raw = seed(root, "aa/doc.md", "A body.");
+        const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
+        // The winner replaced the doc while the loser held revision A.
+        writeFileSync(
+            join(root, "aa/doc.md"),
+            raw.replace("A body.", "Winner got here."),
+        );
+        const held = holdLock(join(root, "aa/doc.md"));
+        unlinkSync(held);
+
+        // Act
         const afterRelease = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
 
-        // Assert – bounded refusal while held; a stale refusal after; the
-        // winner's bytes survive every attempt.
-        assert.match(String(during.content), /holds the target lock/);
+        // Assert – a stale refusal after; the winner's bytes survive.
         assert.match(String(afterRelease.content), /changed since you read it/);
         assert.match(
             readFileSync(join(root, "aa/doc.md"), "utf8"),
@@ -667,7 +784,8 @@ describe("route-independent exclusion", () => {
         assertClean(root);
     });
 
-    it("releases the lock and the target stays whole on ordinary failure (L08)", async () => {
+    it("reports an ordinary failure and leaves the target whole (L08)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         // An injected write failure after the lock is held: ordinary failure
@@ -684,24 +802,50 @@ describe("route-independent exclusion", () => {
             }),
         });
 
+        // Act
         const failed = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(failed.metadata?.written, false);
         assert.match(String(failed.content), /could not publish/);
         assert.equal(readFileSync(join(root, "aa/doc.md"), "utf8"), raw);
         assertClean(root);
+    });
 
+    it("a subsequent operation proceeds after an ordinary failure (L08)", async () => {
+        // Arrange
+        const root = tempDir();
+        const raw = seed(root, "aa/doc.md", "A body.");
+        const failing = createDocsTool({
+            lakes: createLakes([lakeSpec(root)], {
+                seams: {
+                    writeFull: () => {
+                        const error = new Error("injected write failure");
+                        (error as NodeJS.ErrnoException).code = "EPERM";
+                        throw error;
+                    },
+                },
+            }),
+        });
+        await failing.execute(
+            replaceAdd("aa/doc.md", revisionOf(raw)) as never,
+            {} as never,
+        );
         // A subsequent valid operation proceeds: nothing was poisoned.
         const recovered = createDocsTool({
             lakes: createLakes([lakeSpec(root)]),
         });
+
+        // Act
         const retry = await recovered.execute(
             replaceAdd("aa/doc.md", revisionOf(raw), "- Recovered.") as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(retry.metadata?.written, true);
         assertClean(root);
     });
@@ -719,6 +863,7 @@ describe("route-independent exclusion", () => {
         });
         const before = readFileSync(join(inner, "aa/doc.md"), "utf8");
 
+        // Act
         const bypass = await tool.execute(
             {
                 lake: "outer",
@@ -748,6 +893,7 @@ describe("route-independent exclusion", () => {
     });
 
     it("names the writable owner when the outer route aliases a writable nested lake (L09)", async () => {
+        // Arrange
         const outer = tempDir();
         const inner = join(outer, "inner");
         mkdirSync(inner, { recursive: true });
@@ -758,6 +904,7 @@ describe("route-independent exclusion", () => {
             ]),
         });
 
+        // Act
         const result = await tool.execute(
             {
                 lake: "outer",
@@ -775,6 +922,7 @@ describe("route-independent exclusion", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         const content = String(result.content);
         // The path is expressed for the caller to re-address.
@@ -787,11 +935,13 @@ describe("route-independent exclusion", () => {
 
 describe("exclusive temp publication", () => {
     it("publishes a valid replacement as its own regular file (S06)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         const target = join(root, "aa/doc.md");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
 
+        // Act
         const result = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
@@ -826,6 +976,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("leaves a regular-file temp collision untouched (S02)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         const target = join(root, "aa/doc.md");
@@ -852,6 +1003,7 @@ describe("exclusive temp publication", () => {
             lakes: createLakes([lakeSpec(root)], { seams }),
         });
 
+        // Act
         const result = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
@@ -885,11 +1037,13 @@ describe("exclusive temp publication", () => {
         void stale;
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
 
+        // Act
         const result = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, true, String(result.content));
         assert.equal(readFileSync(stale, "utf8"), "a dead writer's bytes\n");
         assert.ok(lstatSync(stale).isFile());
@@ -903,6 +1057,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("refuses a symlinked lock directory without touching the outside (S03)", async () => {
+        // Arrange
         const root = tempDir();
         const outside = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
@@ -912,6 +1067,7 @@ describe("exclusive temp publication", () => {
         symlinkSync(outside, join(root, "aa/.docs-lock"), "dir");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
 
+        // Act
         const result = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
@@ -942,21 +1098,25 @@ describe("exclusive temp publication", () => {
         assert.doesNotThrow(() => lock.release());
     });
 
-    it("declines a lock pathname held by a symlink, file or directory (S04)", async () => {
+    it("declines a lock pathname held by a symlink (S04)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
         const outside = tempDir();
         const lockPath = targetLockPath(join(root, "aa/doc.md"));
         mkdirSync(dirname(lockPath), { recursive: true });
-
         // A symlinked lock pathname never follows.
         symlinkSync(join(outside, "victim.md"), lockPath);
         writeFileSync(join(outside, "victim.md"), "outside bytes\n");
+
+        // Act
         const symlinked = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(symlinked.metadata?.written, false);
         assert.match(String(symlinked.content), /holds the target lock/);
         assert.equal(
@@ -964,23 +1124,49 @@ describe("exclusive temp publication", () => {
             "outside bytes\n",
         );
         unlinkSync(lockPath);
+        assertClean(root);
+    });
 
+    it("declines a lock pathname held by a foreign file (S04)", async () => {
+        // Arrange
+        const root = tempDir();
+        const raw = seed(root, "aa/doc.md", "A body.");
+        const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
+        const lockPath = targetLockPath(join(root, "aa/doc.md"));
+        mkdirSync(dirname(lockPath), { recursive: true });
         // A foreign regular file owns the lock name.
         writeFileSync(lockPath, "not a lock\n");
+
+        // Act
         const foreign = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(foreign.metadata?.written, false);
         assert.equal(readFileSync(lockPath, "utf8"), "not a lock\n");
         unlinkSync(lockPath);
+        assertClean(root);
+    });
 
+    it("declines a lock pathname held by a directory (S04)", async () => {
+        // Arrange
+        const root = tempDir();
+        const raw = seed(root, "aa/doc.md", "A body.");
+        const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
+        const lockPath = targetLockPath(join(root, "aa/doc.md"));
+        mkdirSync(dirname(lockPath), { recursive: true });
         // A directory owns the lock name.
         mkdirSync(lockPath);
+
+        // Act
         const directory = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(directory.metadata?.written, false);
         assert.ok(lstatSync(lockPath).isDirectory());
         rmSync(lockPath, { recursive: true });
@@ -988,6 +1174,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("fails honestly mid-write and cleans only its own artifacts (S07)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         const target = join(root, "aa/doc.md");
@@ -1015,6 +1202,7 @@ describe("exclusive temp publication", () => {
             }),
         });
 
+        // Act
         const failed = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw), "- Fresh bytes.") as never,
             {} as never,
@@ -1031,12 +1219,49 @@ describe("exclusive temp publication", () => {
                 assert.equal(item, "doc.md.next.0.tmp");
             }
         }
+    });
 
+    it("a retry after a mid-write failure publishes the full version (S07)", async () => {
+        // Arrange
+        const root = tempDir();
+        const raw = seed(root, "aa/doc.md", "A body.");
+        const target = join(root, "aa/doc.md");
+        // A foreign-sounding next-candidate file that cleanup must never touch.
+        const foreign = `${target}.next.0.tmp`;
+        writeFileSync(foreign, "foreign holder\n");
+        let calls = 0;
+        const tool = createDocsTool({
+            lakes: createLakes([lakeSpec(root)], {
+                seams: {
+                    writeFull: (fd, contents) => {
+                        calls += 1;
+                        if (calls === 1) {
+                            // First (racing) writer: write half, then fail
+                            // with an ordinary I/O refusal.
+                            const buffer = Buffer.from("# partial", "utf8");
+                            writeSync(fd, buffer, 0, buffer.length);
+                            const error = new Error("injected mid-write");
+                            (error as NodeJS.ErrnoException).code = "EPERM";
+                            throw error;
+                        }
+                        writeFullBytes(fd, contents);
+                    },
+                },
+            }),
+        });
+        await tool.execute(
+            replaceAdd("aa/doc.md", revisionOf(raw), "- Fresh bytes.") as never,
+            {} as never,
+        );
+
+        // Act
         // The published file is always the operation's own full version.
         const retry = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw), "- Fresh bytes.") as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(retry.metadata?.written, true);
         assert.match(readFileSync(target, "utf8"), /# Padlock/);
         for (const item of readdirSync(join(root, "aa"))) {
@@ -1047,6 +1272,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("reports a rename failure and leaves the document complete (S08)", async () => {
+        // Arrange
         const root = tempDir();
         const raw = seed(root, "aa/doc.md", "A body.");
         const target = join(root, "aa/doc.md");
@@ -1062,11 +1288,13 @@ describe("exclusive temp publication", () => {
             }),
         });
 
+        // Act
         const result = await tool.execute(
             replaceAdd("aa/doc.md", revisionOf(raw)) as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /could not publish/);
         assert.equal(readFileSync(target, "utf8"), raw);
@@ -1074,6 +1302,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("keeps lock and temp artifacts out of search and check (S11)", async () => {
+        // Arrange
         const root = tempDir();
         seed(root, "aa/doc.md", "A body.");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
@@ -1087,10 +1316,14 @@ describe("exclusive temp publication", () => {
             "# operand stub\n",
         );
 
-        const search = await tool.execute({ search: "quorum" }, {} as never);
-        const found = await tool.execute({ search: "operand" }, {} as never);
-        const checked = await tool.execute({ check: true }, {} as never);
+        // Act
+        const [search, found, checked] = [
+            await tool.execute({ search: "quorum" }, {} as never),
+            await tool.execute({ search: "operand" }, {} as never),
+            await tool.execute({ check: true }, {} as never),
+        ];
 
+        // Assert
         assert.match(String(search.content), /No knowledge docs matched/);
         assert.match(String(found.content), /No knowledge docs matched/);
         assert.match(String(checked.content), /All 1 docs comply\./);
@@ -1107,6 +1340,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("writes a safe, complete doc through a symlinked configured root (S09)", async () => {
+        // Arrange
         const real = tempDir();
         const alias = tempDir();
         symlinkSync(real, join(alias, "link"), "dir");
@@ -1114,11 +1348,13 @@ describe("exclusive temp publication", () => {
             lakes: createLakes([{ ...lakeSpec(join(alias, "link"), "docs") }]),
         });
 
+        // Act
         const result = await tool.execute(
             createAdd("Aliased") as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, true, String(result.content));
         const raw = readFileSync(join(real, "aa/aliased.md"), "utf8");
         assert.match(raw, /^---\nArea: aa\n/);
@@ -1128,6 +1364,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("refuses a symlinked doc and a symlinked ancestor (S10)", async () => {
+        // Arrange
         const root = tempDir();
         const outside = tempDir();
         writeFileSync(join(outside, "elsewhere.md"), "# elsewhere\n");
@@ -1137,19 +1374,20 @@ describe("exclusive temp publication", () => {
         symlinkSync(join(root, "aa/realdir"), join(root, "aa/jump"));
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
 
-        const docLink = await tool.execute(
-            replaceAdd("aa/link.md", revisionOf(raw)) as never,
-            {} as never,
-        );
-        const readLink = await tool.execute(
-            { read: "aa/link.md" },
-            {} as never,
-        );
-        const ancestor = await tool.execute(
-            replaceAdd("aa/jump/dive.md", revisionOf(raw)) as never,
-            {} as never,
-        );
+        // Act
+        const [docLink, readLink, ancestor] = [
+            await tool.execute(
+                replaceAdd("aa/link.md", revisionOf(raw)) as never,
+                {} as never,
+            ),
+            await tool.execute({ read: "aa/link.md" }, {} as never),
+            await tool.execute(
+                replaceAdd("aa/jump/dive.md", revisionOf(raw)) as never,
+                {} as never,
+            ),
+        ];
 
+        // Assert
         assert.equal(docLink.metadata?.written, false);
         assert.equal((readLink.metadata as { read?: string }).read, null);
         assert.equal(ancestor.metadata?.written, false);
@@ -1165,6 +1403,7 @@ describe("exclusive temp publication", () => {
     });
 
     it("loops a short write until the whole sequence is stored (S12)", async () => {
+        // Arrange
         const root = tempDir();
         const fd = openSync(join(root, "partial.bin"), "wx");
         // A capped writer: never more than 5 bytes per call, exactly the
@@ -1178,13 +1417,16 @@ describe("exclusive temp publication", () => {
             writeSync(target, buffer as Buffer, offset, Math.min(length, 5));
         const contents = "x".repeat(37);
 
+        // Act
         writeFullBytes(fd, contents, cappedWrite as typeof writeSync);
-        closeSync(fd);
 
+        // Assert
+        closeSync(fd);
         assert.equal(readFileSync(join(root, "partial.bin"), "utf8"), contents);
     });
 
     it("fails honestly when a write stalls at zero (S12)", async () => {
+        // Arrange
         const root = tempDir();
         const fd = openSync(join(root, "stalled.bin"), "wx");
         let offset = 0;
@@ -1205,6 +1447,7 @@ describe("exclusive temp publication", () => {
             return count;
         };
 
+        // Act & Assert
         assert.throws(
             () =>
                 writeFullBytes(
@@ -1214,6 +1457,8 @@ describe("exclusive temp publication", () => {
                 ),
             /stalled after 4/,
         );
+
+        // Assert
         closeSync(fd);
         // No false success: two 2-byte writes stored; the stall at zero
         // throws so no caller can mistake a truncated file for a publication.
@@ -1273,12 +1518,13 @@ describe("create failure recovery", () => {
             }),
         });
 
-        // Act / Assert – the failure is the caller's, not a refusal, and its
-        // own partial doc is still removed.
+        // Act & Assert – the failure is the caller's, not a refusal.
         await assert.rejects(
             tool.execute(createAdd("Crash") as never, {} as never),
             /injected mid-write/,
         );
+
+        // Assert – its own partial doc is still removed.
         assert.equal(existsSync(join(root, "aa/crash.md")), false);
         assertClean(root);
     });

@@ -165,9 +165,13 @@ describe("model-facing prose budget", () => {
     );
 
     it("keeps the native description within its ceiling", async () => {
+        // Arrange
         const { tools } = await pending;
+
+        // Act
         const native = tools.find((tool) => tool.name === "docs");
 
+        // Assert
         assert.ok(native, "the native tool was not registered");
         assert.ok(
             native.description.length <= BUDGETS.nativeDescription,
@@ -177,9 +181,13 @@ describe("model-facing prose budget", () => {
     });
 
     it("keeps the twin description within its ceiling", async () => {
+        // Arrange
         const { tools } = await pending;
+
+        // Act
         const twin = tools.find((tool) => tool.name === "docs_search");
 
+        // Assert
         assert.ok(twin, "the Code Mode twin was not registered");
         assert.ok(
             twin.description.length <= BUDGETS.twinDescription,
@@ -189,9 +197,13 @@ describe("model-facing prose budget", () => {
     });
 
     it("keeps the skill discovery description within its ceiling", async () => {
+        // Arrange
         const { skills } = await pending;
+
+        // Act
         const [skill] = skills;
 
+        // Assert
         assert.ok(skill, "the skill was not registered");
         assert.ok(
             skill.description.length <= BUDGETS.skillDescription,
@@ -201,8 +213,10 @@ describe("model-facing prose budget", () => {
     });
 
     it("keeps the shipped skill body within its ceiling", () => {
+        // Act
         const body = readFileSync(join(REPO, "src", "SKILL.md"), "utf8");
 
+        // Assert
         assert.ok(
             body.length <= BUDGETS.skillBody,
             `SKILL.md is ${body.length} chars, over the ` +
@@ -210,7 +224,11 @@ describe("model-facing prose budget", () => {
         );
     });
 
+    // Why use assertion-in-loop here: the subject is that one walk discovers
+    // every annotation in this fixture; the paths are the elements of that
+    // single discovery result, and the failing path is named in the message.
     it("discovers representative top-level and nested annotations", () => {
+        // Arrange
         const root = schemaDocument(DOCS_INPUT);
         const add = ["properties", "add", "anyOf", 0] as const;
         const paths: readonly SchemaPath[] = [
@@ -223,8 +241,11 @@ describe("model-facing prose budget", () => {
             ["properties", "check", "anyOf", 0],
             ["properties", "read", "anyOf", 0],
         ];
+
+        // Act
         const discovered = annotationDescriptions(DOCS_INPUT);
 
+        // Assert
         for (const path of paths) {
             assert.ok(
                 discovered.includes(descriptionAt(root, path)),
@@ -234,6 +255,7 @@ describe("model-facing prose budget", () => {
     });
 
     it("measures a synthetic nested description large enough to exceed the budget", () => {
+        // Arrange
         const huge = "x".repeat(BUDGETS.descriptionPlusAnnotations + 1);
         const synthetic = Schema.Struct({
             outer: Schema.Struct({
@@ -241,7 +263,10 @@ describe("model-facing prose budget", () => {
             }),
         });
 
+        // Act
         const discovered = annotationDescriptions(synthetic);
+
+        // Assert
         const payload = discovered.join(" ").length;
 
         assert.ok(
@@ -256,17 +281,25 @@ describe("model-facing prose budget", () => {
     });
 
     it("fails clearly when the schema representation is absent", () => {
-        assert.throws(
-            () => annotationDescriptions(undefined),
-            /tool input schema/,
-        );
-        assert.throws(() => schemaDocument(null), /tool input schema/);
+        // Arrange
+        const absent = () => annotationDescriptions(undefined);
+        const nullSchema = () => schemaDocument(null);
+
+        // Act & Assert
+        assert.throws(absent, /tool input schema/);
+
+        // Assert
+        assert.throws(nullSchema, /tool input schema/);
     });
 
     it("keeps the description plus schema annotations within their ceiling", async () => {
+        // Arrange
         const { tools } = await pending;
+
+        // Act
         const native = tools.find((tool) => tool.name === "docs");
 
+        // Assert
         assert.ok(native, "the native tool was not registered");
         const payload =
             native.description.length +

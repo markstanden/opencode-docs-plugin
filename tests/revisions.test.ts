@@ -111,16 +111,23 @@ function assertClean(root: string): void {
 }
 
 describe("revision tokens", () => {
+    // Why use process-spawn here: the independent oracle is the host's
+    // sha256sum over one sealed file; the child reads that fixed path and
+    // contributes no optional input.
     it("matches an independent SHA-256 of the stored bytes (R01)", async () => {
         // Arrange – bytes on disk; the token computed by an external tool.
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             { read: "aa/doc.md" } as never,
             {} as never,
         );
+
+        // Assert – the tool's token equals sha256sum over the exact bytes,
+        // and the metadata carries the resolved target.
         const metadata = result.metadata as {
             read?: string;
             lake?: string;
@@ -128,8 +135,6 @@ describe("revision tokens", () => {
             revision?: string;
         };
 
-        // Assert – the tool's token equals sha256sum over the exact bytes,
-        // and the metadata carries the resolved target.
         const external = spawn("sha256sum", [join(lake.root, "aa/doc.md")]);
         let stdout = "";
         for await (const chunk of external.stdout) {
@@ -145,6 +150,7 @@ describe("revision tokens", () => {
     });
 
     it("returns a stable token across unchanged reads (R02)", async () => {
+        // Arrange
         const lake = spec();
         seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
@@ -153,11 +159,14 @@ describe("revision tokens", () => {
             { read: "aa/doc.md" } as never,
             {} as never,
         );
+
+        // Act
         const second = await tool.execute(
             { read: "aa/doc.md" } as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(
             (first.metadata as { revision?: string }).revision,
             (second.metadata as { revision?: string }).revision,
@@ -165,6 +174,7 @@ describe("revision tokens", () => {
     });
 
     it("changes the token with every actual byte change (R03)", () => {
+        // Arrange
         const front =
             "---\nArea: aa\nKeywords: seed\nSummary: Seeded.\n---\n\n# Seed\n\n### Facts\n\n- Body.\n";
         const variants = [
@@ -174,13 +184,18 @@ describe("revision tokens", () => {
             front.replace("Body", "Bodży"),
         ];
         const tokens = new Set([revisionOf(front)]);
+
+        // Act
         for (const variant of variants) {
             tokens.add(revisionOf(variant));
         }
+
+        // Assert
         assert.equal(tokens.size, variants.length + 1);
     });
 
     it("omits a revision from a wiki read", async () => {
+        // Arrange
         const wiki: LakeSpec = {
             name: "wiki",
             class: "wiki",
@@ -191,11 +206,13 @@ describe("revision tokens", () => {
         writeFileSync(join(wiki.root, "page.md"), "# Page\n\nProse.\n");
         const tool = toolOf([wiki]);
 
+        // Act
         const result = await tool.execute(
             { read: "wiki:page.md" } as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(
             (result.metadata as { revision?: string }).revision,
             undefined,
@@ -206,10 +223,12 @@ describe("revision tokens", () => {
 
 describe("stale-replacement protection", () => {
     it("replaces against a current token and returns the new hash (R04)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -217,6 +236,7 @@ describe("stale-replacement protection", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, true);
         const stored = readFileSync(join(lake.root, "aa/doc.md"), "utf8");
         assert.match(stored, /- Replaced body\./);
@@ -236,6 +256,7 @@ describe("stale-replacement protection", () => {
         );
         writeFileSync(join(lake.root, "aa/doc.md"), other);
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw), "Rival"),
@@ -250,28 +271,29 @@ describe("stale-replacement protection", () => {
         assertClean(lake.root);
     });
 
-    it("refuses a missing, malformed or wrongly-valued token (R06)", async () => {
-        const lake = spec();
-        seed(lake.root, "aa/doc.md");
-        const tool = toolOf([lake]);
-        const before = readFileSync(join(lake.root, "aa/doc.md"), "utf8");
-        const cases: Array<[string, Record<string, unknown>]> = [
-            ["absent", { path: "aa/doc.md", mode: "replace" }],
-            [
-                "malformed",
-                { path: "aa/doc.md", mode: "replace", expectedRevision: "zzz" },
-            ],
-            [
-                "wrong value",
-                {
-                    path: "aa/doc.md",
-                    mode: "replace",
-                    expectedRevision: "ab".repeat(32),
-                },
-            ],
-        ];
+    for (const [name, add] of [
+        ["absent", { path: "aa/doc.md", mode: "replace" }],
+        [
+            "malformed",
+            { path: "aa/doc.md", mode: "replace", expectedRevision: "zzz" },
+        ],
+        [
+            "wrongly-valued",
+            {
+                path: "aa/doc.md",
+                mode: "replace",
+                expectedRevision: "ab".repeat(32),
+            },
+        ],
+    ] as Array<[string, Record<string, unknown>]>) {
+        it(`refuses a ${name} token (R06)`, async () => {
+            // Arrange
+            const lake = spec();
+            seed(lake.root, "aa/doc.md");
+            const tool = toolOf([lake]);
+            const before = readFileSync(join(lake.root, "aa/doc.md"), "utf8");
 
-        for (const [name, add] of cases) {
+            // Act
             const result = await tool.execute(
                 {
                     add: {
@@ -286,20 +308,24 @@ describe("stale-replacement protection", () => {
                 } as never,
                 {} as never,
             );
+
+            // Assert
             assert.equal(result.metadata?.written, false, name);
-        }
-        assert.equal(
-            readFileSync(join(lake.root, "aa/doc.md"), "utf8"),
-            before,
-        );
-    });
+            assert.equal(
+                readFileSync(join(lake.root, "aa/doc.md"), "utf8"),
+                before,
+            );
+        });
+    }
 
     it("refuses replace on a deleted target without recreating it (R07)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
         unlinkSync(join(lake.root, "aa/doc.md"));
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -307,6 +333,7 @@ describe("stale-replacement protection", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /no doc at/);
         assert.equal(existsSync(join(lake.root, "aa/doc.md")), false);
@@ -314,6 +341,7 @@ describe("stale-replacement protection", () => {
     });
 
     it("refuses replace at the old address after a rename (R08)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
@@ -322,6 +350,7 @@ describe("stale-replacement protection", () => {
             join(lake.root, "aa/moved.md"),
         );
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -329,6 +358,7 @@ describe("stale-replacement protection", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /no doc at/);
         assert.equal(existsSync(join(lake.root, "aa/doc.md")), false);
@@ -339,12 +369,14 @@ describe("stale-replacement protection", () => {
     });
 
     it("checks the selected lake's bytes, not another lake's (R09)", async () => {
+        // Arrange
         const alpha = spec("alpha");
         const beta = spec("beta");
         const aRaw = seed(alpha.root, "aa/doc.md", "Alpha version");
         const bRaw = seed(beta.root, "aa/doc.md", "Beta version");
         const tool = toolOf([alpha, beta]);
 
+        // Act
         const result = await tool.execute(
             {
                 lake: "beta",
@@ -364,6 +396,7 @@ describe("stale-replacement protection", () => {
     });
 
     it("refuses when only the metadata changed since the read (R10)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
@@ -372,6 +405,7 @@ describe("stale-replacement protection", () => {
             raw.replace("Summary: Seeded.", "Summary: Re-summarised."),
         );
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -379,6 +413,7 @@ describe("stale-replacement protection", () => {
             {} as never,
         );
 
+        // Assert
         // Whole-file hashing: a front-matter-only edit stales the token.
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /changed since you read it/);
@@ -389,36 +424,43 @@ describe("stale-replacement protection", () => {
     });
 
     it("protects two instances in one process without deadlock (R12)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const lakes = createLakes([lake]);
         const first = createDocsTool({ lakes });
         const second = createDocsTool({ lakes });
 
-        const result = await second.execute(
-            {
-                add: replacePayload("aa/doc.md", revisionOf(raw), "Second"),
-            } as never,
-            {} as never,
-        );
-        await first.execute(
-            {
-                add: replacePayload("aa/doc.md", revisionOf(raw), "First"),
-            } as never,
-            {} as never,
-        );
+        // Act
+        const [result] = [
+            await second.execute(
+                {
+                    add: replacePayload("aa/doc.md", revisionOf(raw), "Second"),
+                } as never,
+                {} as never,
+            ),
+            await first.execute(
+                {
+                    add: replacePayload("aa/doc.md", revisionOf(raw), "First"),
+                } as never,
+                {} as never,
+            ),
+        ];
 
+        // Assert
         assert.equal(result.metadata?.written, true);
         assertClean(lake.root);
     });
 
     it("reports a publication failure and cleans up (R14)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
         // The area directory loses its write bit: the temp write fails.
         chmodSync(join(lake.root, "aa"), 0o500);
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -435,6 +477,7 @@ describe("stale-replacement protection", () => {
     });
 
     it("refuses an invalid DTO even with a correct token (R15)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
@@ -447,11 +490,13 @@ describe("stale-replacement protection", () => {
             Summary: "",
         };
 
+        // Act
         const result = await tool.execute(
             { add: payload } as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /Summary is required/);
         assert.equal(readFileSync(join(lake.root, "aa/doc.md"), "utf8"), raw);
@@ -481,6 +526,7 @@ describe("stale-replacement protection", () => {
             JSON.stringify({ pid: process.pid, acquiredAt: "now" }),
         );
 
+        // Act
         const attempt = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -498,6 +544,7 @@ describe("stale-replacement protection", () => {
     });
 
     it("holds the symlink and traversal guards through the protocol (R18)", async () => {
+        // Arrange
         const lake = spec();
         const outside = tempDir();
         writeFileSync(join(outside, "evil.md"), "# outside\n");
@@ -505,19 +552,23 @@ describe("stale-replacement protection", () => {
         symlinkSync(join(outside, "evil.md"), join(lake.root, "aa/link.md"));
         const tool = toolOf([lake]);
 
-        const symlinked = await tool.execute(
-            {
-                add: replacePayload("aa/link.md", revisionOf(raw)),
-            } as never,
-            {} as never,
-        );
-        const traversal = await tool.execute(
-            {
-                add: replacePayload("../outside.md", revisionOf(raw)),
-            } as never,
-            {} as never,
-        );
+        // Act
+        const [symlinked, traversal] = [
+            await tool.execute(
+                {
+                    add: replacePayload("aa/link.md", revisionOf(raw)),
+                } as never,
+                {} as never,
+            ),
+            await tool.execute(
+                {
+                    add: replacePayload("../outside.md", revisionOf(raw)),
+                } as never,
+                {} as never,
+            ),
+        ];
 
+        // Assert
         assert.equal(symlinked.metadata?.written, false);
         assert.equal(traversal.metadata?.written, false);
         assert.equal(
@@ -528,6 +579,7 @@ describe("stale-replacement protection", () => {
     });
 
     it("re-accepts a token when the exact bytes return (R20)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
@@ -540,6 +592,7 @@ describe("stale-replacement protection", () => {
         );
         writeFileSync(join(lake.root, "aa/doc.md"), raw);
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/doc.md", revisionOf(raw)),
@@ -547,6 +600,7 @@ describe("stale-replacement protection", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, true);
     });
 });
@@ -658,7 +712,11 @@ async function openBarrier(
 }
 
 describe("cross-process publication", () => {
+    // Why use assertion-in-loop here: `results` is the two racers' returned
+    // collection, and every child completing without a process error is one
+    // behaviour; the message names the failing result.
     it("lets at most one of two racing replaces succeed (R11)", async () => {
+        // Arrange
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const revision = revisionOf(raw);
@@ -685,6 +743,8 @@ describe("cross-process publication", () => {
             ]),
         );
         await openBarrier(run, ready);
+
+        // Act
         const results = await Promise.all(children);
 
         // Assert – exactly one winner; the stored bytes are one entire
@@ -714,7 +774,11 @@ describe("cross-process publication", () => {
         assertClean(lake.root);
     });
 
+    // Why use assertion-in-loop here: `results` is the two racers' returned
+    // collection, and every child completing without a process error is one
+    // behaviour; the message names the failing result.
     it("gives one create the target and the other a conflict (R13)", async () => {
+        // Arrange
         const lake = spec();
         const { run, ready, go } = barrier(2);
         const payload = {
@@ -739,8 +803,11 @@ describe("cross-process publication", () => {
             ]),
         );
         await openBarrier(run, ready);
+
+        // Act
         const results = await Promise.all(children);
 
+        // Assert
         const winners = results.filter(
             (result) => result.metadata?.written === true,
         );
@@ -755,6 +822,7 @@ describe("cross-process publication", () => {
     });
 
     it("publishes different targets concurrently without interference (R17)", async () => {
+        // Arrange
         const lake = spec();
         const { run, ready, go } = barrier(2);
         const children = ready.map((readyPath, index) =>
@@ -777,8 +845,11 @@ describe("cross-process publication", () => {
             ]),
         );
         await openBarrier(run, ready);
+
+        // Act
         const results = await Promise.all(children);
 
+        // Assert
         for (const [index, result] of results.entries()) {
             assert.equal(result.error, undefined);
             assert.equal(result.metadata?.written, true);

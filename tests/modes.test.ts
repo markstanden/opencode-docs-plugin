@@ -122,9 +122,11 @@ function snapshot(root: string): Map<string, string> {
 
 describe("create and replace contracts", () => {
     it("creates at the derived path with serialised contents (C01)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             { add: createPayload("Fresh note") } as never,
             {} as never,
@@ -145,9 +147,11 @@ describe("create and replace contracts", () => {
     });
 
     it("creates at an explicit new path under the full checks (C02)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             {
                 add: createPayload("Fresh note", { path: "aa/own.md" }),
@@ -155,6 +159,7 @@ describe("create and replace contracts", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, true);
         assert.match(String(result.content), /^aa\/own\.md — created/);
         assert.ok(existsSync(join(lake.root, "aa/own.md")));
@@ -167,6 +172,7 @@ describe("create and replace contracts", () => {
         const twin = seed(lake.root, "aa/target.md", "Fresh");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             {
                 add: createPayload("Fresh", { path: "aa/distinct.md" }),
@@ -185,15 +191,18 @@ describe("create and replace contracts", () => {
     });
 
     it("refuses the same twin on a derived path with candidates (C04)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         seed(lake.root, "aa/target.md", "Fresh");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             { add: createPayload("Fresh") } as never,
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /aa\/target\.md/);
         // The refusal explains both deliberate ways forward.
@@ -201,20 +210,34 @@ describe("create and replace contracts", () => {
         assert.match(String(result.content), /allowNearTwinReason/);
     });
 
-    it("never overwrites through create, override reason or not (C05)", async () => {
+    it("never overwrites through create without an override reason (C05)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const existing = seed(lake.root, "aa/fresh.md", "Fresh");
         const tool = toolOf([lake]);
 
-        // Without a reason the near-twin guard refuses first; with one, the
-        // publication-boundary existence check refuses. Either way: no write.
+        // Act
         const twin = await tool.execute(
             { add: createPayload("Fresh") } as never,
             {} as never,
         );
+
+        // Assert – the near-twin guard refuses first; no write.
         assert.equal(twin.metadata?.written, false);
         assert.match(String(twin.content), /near-twin/);
+        assert.equal(
+            readFileSync(join(lake.root, "aa/fresh.md"), "utf8"),
+            existing,
+        );
+    });
 
+    it("never overwrites through create with an override reason (C05)", async () => {
+        // Arrange
+        const lake = spec("docs", "repo");
+        const existing = seed(lake.root, "aa/fresh.md", "Fresh");
+        const tool = toolOf([lake]);
+
+        // Act
         const override = await tool.execute(
             {
                 add: createPayload("Fresh", {
@@ -223,9 +246,10 @@ describe("create and replace contracts", () => {
             } as never,
             {} as never,
         );
+
+        // Assert – the publication-boundary existence check refuses; no write.
         assert.equal(override.metadata?.written, false);
         assert.match(String(override.content), /already exists/);
-
         assert.equal(
             readFileSync(join(lake.root, "aa/fresh.md"), "utf8"),
             existing,
@@ -233,11 +257,13 @@ describe("create and replace contracts", () => {
     });
 
     it("replaces precisely the named doc through mode:replace (C06)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const existing = seed(lake.root, "aa/fresh.md", "Old");
         seed(lake.root, "aa/other.md", "Other");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             {
                 add: replacePayload("aa/fresh.md", "Fresh", {
@@ -263,13 +289,15 @@ describe("create and replace contracts", () => {
         );
     });
 
-    it("refuses replace on a missing target or an omitted path (C07)", async () => {
+    it("refuses replace on a missing target (C07)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const tool = toolOf([lake]);
         const before = snapshot(lake.root);
         // Well-formed but wrong: the target checks fire before any staleness.
         const token = "ab".repeat(32);
 
+        // Act
         const missing = await tool.execute(
             {
                 add: replacePayload("aa/absent.md", "Fresh", {
@@ -278,6 +306,22 @@ describe("create and replace contracts", () => {
             } as never,
             {} as never,
         );
+
+        // Assert
+        assert.equal(missing.metadata?.written, false);
+        assert.match(String(missing.content), /no doc at/);
+        assert.match(String(missing.content), /mode:"create"/);
+        assert.deepEqual(snapshot(lake.root), before);
+    });
+
+    it("refuses replace on an omitted path (C07)", async () => {
+        // Arrange
+        const lake = spec("docs", "repo");
+        const tool = toolOf([lake]);
+        const before = snapshot(lake.root);
+        const token = "ab".repeat(32);
+
+        // Act
         const noPath = await tool.execute(
             {
                 add: {
@@ -293,6 +337,20 @@ describe("create and replace contracts", () => {
             } as never,
             {} as never,
         );
+
+        // Assert
+        assert.equal(noPath.metadata?.written, false);
+        assert.match(String(noPath.content), /replace requires the path/);
+        assert.deepEqual(snapshot(lake.root), before);
+    });
+
+    it("refuses replace on an omitted token (C07)", async () => {
+        // Arrange
+        const lake = spec("docs", "repo");
+        const tool = toolOf([lake]);
+        const before = snapshot(lake.root);
+
+        // Act
         const noToken = await tool.execute(
             {
                 add: {
@@ -309,11 +367,7 @@ describe("create and replace contracts", () => {
             {} as never,
         );
 
-        assert.equal(missing.metadata?.written, false);
-        assert.match(String(missing.content), /no doc at/);
-        assert.match(String(missing.content), /mode:"create"/);
-        assert.equal(noPath.metadata?.written, false);
-        assert.match(String(noPath.content), /replace requires the path/);
+        // Assert
         assert.equal(noToken.metadata?.written, false);
         assert.match(
             String(noToken.content),
@@ -322,35 +376,51 @@ describe("create and replace contracts", () => {
         assert.deepEqual(snapshot(lake.root), before);
     });
 
-    it("rejects missing and unknown modes with no writes (C08)", async () => {
+    it("rejects a missing mode with no writes (C08)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const tool = toolOf([lake]);
         const before = snapshot(lake.root);
-
         const noMode: Record<string, unknown> = {
             ...createPayload("Fresh")!,
         };
         delete noMode.mode;
+
+        // Act
         const missing = await tool.execute(
             { add: noMode } as never,
             {} as never,
         );
-        const unknown = await tool.execute(
-            { add: { ...createPayload("Fresh"), mode: "update" } } as never,
-            {} as never,
-        );
 
+        // Assert
         assert.equal(missing.metadata?.written, false);
         assert.match(
             String(missing.content),
             /mode is required and must be "create"/,
         );
+        assert.deepEqual(snapshot(lake.root), before);
+    });
+
+    it("rejects an unknown mode with no writes (C08)", async () => {
+        // Arrange
+        const lake = spec("docs", "repo");
+        const tool = toolOf([lake]);
+        const before = snapshot(lake.root);
+
+        // Act
+        const unknown = await tool.execute(
+            { add: { ...createPayload("Fresh"), mode: "update" } } as never,
+            {} as never,
+        );
+
+        // Assert
         assert.equal(unknown.metadata?.written, false);
         assert.match(String(unknown.content), /mode is required/);
         assert.deepEqual(snapshot(lake.root), before);
     });
 
     it("marks the registered schema as requiring mode (C08)", () => {
+        // Arrange
         // The host derives its validation from this document; `mode` must be
         // required there, not only in the runtime guard.
         const document = Schema.toJsonSchemaDocument(
@@ -362,17 +432,23 @@ describe("create and replace contracts", () => {
                 };
             };
         };
+
+        // Act
         const add = document.schema.properties.add.anyOf.find((branch) =>
             Array.isArray(branch.required),
         );
+
+        // Assert
         assert.ok(add?.required?.includes("mode"));
     });
 
     it("creates past a near-twin with a meaningful override reason (C09)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         const twin = seed(lake.root, "aa/target.md", "Fresh");
         const tool = toolOf([lake]);
 
+        // Act
         const result = await tool.execute(
             {
                 add: createPayload("Fresh", {
@@ -399,22 +475,25 @@ describe("create and replace contracts", () => {
         assert.doesNotMatch(written, /allowNearTwinReason|override/);
     });
 
-    it("rejects blank, whitespace and non-string override reasons (C10)", async () => {
-        const lake = spec("docs", "repo");
-        seed(lake.root, "aa/target.md", "Fresh");
-        const tool = toolOf([lake]);
-        const before = snapshot(lake.root);
-        const cases = [
-            { allowNearTwinReason: "" },
-            { allowNearTwinReason: "   \n\t " },
-            { allowNearTwinReason: 42 },
-        ];
+    for (const [label, overrides] of [
+        ["a blank", { allowNearTwinReason: "" }],
+        ["a whitespace-only", { allowNearTwinReason: "   \n\t " }],
+        ["a non-string", { allowNearTwinReason: 42 }],
+    ] as Array<[string, Record<string, unknown>]>) {
+        it(`rejects a ${label} override reason (C10)`, async () => {
+            // Arrange
+            const lake = spec("docs", "repo");
+            seed(lake.root, "aa/target.md", "Fresh");
+            const tool = toolOf([lake]);
+            const before = snapshot(lake.root);
 
-        for (const overrides of cases) {
+            // Act
             const result = await tool.execute(
                 { add: createPayload("Fresh", overrides) } as never,
                 {} as never,
             );
+
+            // Assert
             assert.equal(
                 result.metadata?.written,
                 false,
@@ -424,8 +503,18 @@ describe("create and replace contracts", () => {
                 String(result.content),
                 /allowNearTwinReason must be a non-blank explanation/,
             );
-        }
+            assert.deepEqual(snapshot(lake.root), before);
+        });
+    }
 
+    it("rejects an override reason on replace (C10)", async () => {
+        // Arrange
+        const lake = spec("docs", "repo");
+        seed(lake.root, "aa/target.md", "Fresh");
+        const tool = toolOf([lake]);
+        const before = snapshot(lake.root);
+
+        // Act
         const onReplace = await tool.execute(
             {
                 add: replacePayload("aa/target.md", "Fresh", {
@@ -434,6 +523,8 @@ describe("create and replace contracts", () => {
             } as never,
             {} as never,
         );
+
+        // Assert
         assert.equal(onReplace.metadata?.written, false);
         assert.match(
             String(onReplace.content),
@@ -442,73 +533,91 @@ describe("create and replace contracts", () => {
         assert.deepEqual(snapshot(lake.root), before);
     });
 
-    it("lets no guard be bypassed by the override (C11)", async () => {
-        const lake = spec("docs", "repo");
-        const outside = tempDir();
-        writeFileSync(join(outside, "evil.md"), "# outside\n");
-        seed(lake.root, "aa/target.md", "Fresh");
-        symlinkSync(join(outside, "evil.md"), join(lake.root, "aa/link.md"));
-        const tool = toolOf([lake]);
-        const reason = { allowNearTwinReason: "Deliberately distinct." };
-        const before = snapshot(lake.root);
-        const cases: Array<[string, DocsInput["add"]]> = [
-            [
-                "blank metadata",
+    for (const [name, payloadOf] of [
+        [
+            "blank metadata",
+            (reason: Record<string, string>) =>
                 createPayload("Fresh", {
                     ...reason,
                     metadata: { Area: "aa", Keywords: ["Fresh"], Summary: "" },
                 }),
-            ],
-            [
-                "no claim section",
+        ],
+        [
+            "no claim section",
+            (reason: Record<string, string>) =>
                 createPayload("Fresh", {
                     ...reason,
                     body: "# Fresh\n\nJust prose, no claims.\n",
                 }),
-            ],
-            [
-                "path traversal",
+        ],
+        [
+            "path traversal",
+            (reason: Record<string, string>) =>
                 createPayload("Fresh", { ...reason, path: "../outside.md" }),
-            ],
-            [
-                "non-.md target",
+        ],
+        [
+            "non-.md target",
+            (reason: Record<string, string>) =>
                 createPayload("Fresh", { ...reason, path: "aa/x.txt" }),
-            ],
-            [
-                "symlinked target",
+        ],
+        [
+            "symlinked target",
+            (reason: Record<string, string>) =>
                 createPayload("Fresh", { ...reason, path: "aa/link.md" }),
-            ],
-        ];
+        ],
+    ] as Array<
+        [string, (reason: Record<string, string>) => DocsInput["add"]]
+    >) {
+        it(`lets no guard be bypassed: ${name} (C11)`, async () => {
+            // Arrange
+            const lake = spec("docs", "repo");
+            const outside = tempDir();
+            writeFileSync(join(outside, "evil.md"), "# outside\n");
+            seed(lake.root, "aa/target.md", "Fresh");
+            symlinkSync(
+                join(outside, "evil.md"),
+                join(lake.root, "aa/link.md"),
+            );
+            const tool = toolOf([lake]);
+            const reason = { allowNearTwinReason: "Deliberately distinct." };
+            const before = snapshot(lake.root);
 
-        for (const [name, payload] of cases) {
+            // Act
             const result = await tool.execute(
-                { add: payload } as never,
+                { add: payloadOf(reason) } as never,
                 {} as never,
             );
+
+            // Assert
             assert.equal(result.metadata?.written, false, name);
-        }
-        assert.deepEqual(snapshot(lake.root), before);
-        // The symlink's outside target is untouched too.
-        assert.equal(
-            readFileSync(join(outside, "evil.md"), "utf8"),
-            "# outside\n",
-        );
-    });
+            assert.deepEqual(snapshot(lake.root), before);
+            // The symlink's outside target is untouched too.
+            assert.equal(
+                readFileSync(join(outside, "evil.md"), "utf8"),
+                "# outside\n",
+            );
+        });
+    }
 
     it("keeps the same identity in two lakes legitimate (C12)", async () => {
+        // Arrange
         const a = spec("alpha", "machine");
         const b = spec("beta", "machine");
         const tool = toolOf([a, b]);
 
-        const first = await tool.execute(
-            { lake: "alpha", add: createPayload("Fresh") } as never,
-            {} as never,
-        );
-        const second = await tool.execute(
-            { lake: "beta", add: createPayload("Fresh") } as never,
-            {} as never,
-        );
+        // Act
+        const [first, second] = [
+            await tool.execute(
+                { lake: "alpha", add: createPayload("Fresh") } as never,
+                {} as never,
+            ),
+            await tool.execute(
+                { lake: "beta", add: createPayload("Fresh") } as never,
+                {} as never,
+            ),
+        ];
 
+        // Assert
         assert.equal(first.metadata?.written, true);
         assert.equal(second.metadata?.written, true);
         assert.match(String(first.content), /^alpha:aa\/fresh\.md — created/);
@@ -548,22 +657,24 @@ describe("create and replace contracts", () => {
 
         // Act – the first create wins; the second prepared from the same
         // frozen view races for the same derived path.
-        const first = await tool.execute(
-            { add: createPayload("Fresh note") } as never,
-            {} as never,
-        );
-        const second = await tool.execute(
-            {
-                add: createPayload("Fresh note", {
-                    metadata: {
-                        Area: "aa",
-                        Keywords: ["Fresh note", "other"],
-                        Summary: "Racer.",
-                    },
-                }),
-            } as never,
-            {} as never,
-        );
+        const [first, second] = [
+            await tool.execute(
+                { add: createPayload("Fresh note") } as never,
+                {} as never,
+            ),
+            await tool.execute(
+                {
+                    add: createPayload("Fresh note", {
+                        metadata: {
+                            Area: "aa",
+                            Keywords: ["Fresh note", "other"],
+                            Summary: "Racer.",
+                        },
+                    }),
+                } as never,
+                {} as never,
+            ),
+        ];
 
         // Assert – one winner, one conflict, the winner's bytes whole.
         assert.equal(first.metadata?.written, true);
@@ -619,7 +730,8 @@ describe("create and replace contracts", () => {
         );
     });
 
-    it("routes the Code Mode twin through the same contracts (P10)", async () => {
+    it("routes twin refusals through the same contract (P10)", async () => {
+        // Arrange
         const lake = spec("docs", "repo");
         seed(lake.root, "aa/target.md", "Fresh");
         const lakes = createLakes([lake]);
@@ -629,44 +741,64 @@ describe("create and replace contracts", () => {
             { name: "docs_search", codemode: true },
         );
 
-        // The near-twin create refuses identically on both registrations...
-        const nativeRefusal = await native.execute(
-            {
-                add: createPayload("Fresh", { path: "aa/distinct.md" }),
-            } as never,
-            {} as never,
-        );
-        const twinRefusal = await twin.execute(
-            {
-                add: createPayload("Fresh", { path: "aa/distinct.md" }),
-            } as never,
-            {} as never,
-        );
+        // Act – the near-twin create refuses identically on both registrations.
+        const [nativeRefusal, twinRefusal] = [
+            await native.execute(
+                {
+                    add: createPayload("Fresh", { path: "aa/distinct.md" }),
+                } as never,
+                {} as never,
+            ),
+            await twin.execute(
+                {
+                    add: createPayload("Fresh", { path: "aa/distinct.md" }),
+                } as never,
+                {} as never,
+            ),
+        ];
+
+        // Assert
         assert.equal(
             String(nativeRefusal.content),
             String(twinRefusal.content),
         );
         assert.equal(twinRefusal.metadata?.written, false);
+    });
 
-        // ...and an override create writes on both.
-        const nativeWrite = await native.execute(
-            {
-                add: createPayload("Fresh", {
-                    path: "aa/distinct.md",
-                    allowNearTwinReason: "Distinct on purpose.",
-                }),
-            } as never,
-            {} as never,
+    it("routes twin override creates through the same contract (P10)", async () => {
+        // Arrange
+        const lake = spec("docs", "repo");
+        seed(lake.root, "aa/target.md", "Fresh");
+        const lakes = createLakes([lake]);
+        const native = createDocsTool({ lakes });
+        const twin = createDocsTool(
+            { lakes },
+            { name: "docs_search", codemode: true },
         );
-        const twinWrite = await twin.execute(
-            {
-                add: createPayload("Fresh", {
-                    path: "aa/second.md",
-                    allowNearTwinReason: "Distinct on purpose.",
-                }),
-            } as never,
-            {} as never,
-        );
+
+        // Act – an override create writes on both registrations.
+        const [nativeWrite, twinWrite] = [
+            await native.execute(
+                {
+                    add: createPayload("Fresh", {
+                        path: "aa/distinct.md",
+                        allowNearTwinReason: "Distinct on purpose.",
+                    }),
+                } as never,
+                {} as never,
+            ),
+            await twin.execute(
+                {
+                    add: createPayload("Fresh", {
+                        path: "aa/second.md",
+                        allowNearTwinReason: "Distinct on purpose.",
+                    }),
+                } as never,
+                {} as never,
+            ),
+        ];
+
+        // Assert
         assert.equal(nativeWrite.metadata?.written, true);
         assert.equal(twinWrite.metadata?.written, true);
     });

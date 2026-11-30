@@ -99,10 +99,13 @@ function goodRaw(): string {
 
 describe("resolveLakes", () => {
     it("adds one implicit repo lake at the location's docs directory", () => {
+        // Arrange
         const location = tempDir();
 
+        // Act
         const lakes = resolveLakes({}, location);
 
+        // Assert
         assert.deepEqual(
             lakes.map((lake) => [
                 lake.name,
@@ -115,35 +118,45 @@ describe("resolveLakes", () => {
     });
 
     it("treats a blank root like unset", () => {
+        // Arrange
         const location = tempDir();
 
+        // Act
         const lakes = resolveLakes({ root: "" }, location);
 
+        // Assert
         assert.equal(lakes[0]?.root, join(location, "docs"));
         assert.equal(lakes[0]?.name, "docs");
     });
 
     it("names the root lake when the name option is set", () => {
+        // Arrange
         const location = tempDir();
 
+        // Act
         const lakes = resolveLakes(
             { root: "documentation", name: "doclake" },
             location,
         );
 
+        // Assert
         assert.equal(lakes[0]?.name, "doclake");
         assert.equal(lakes[0]?.root, join(location, "documentation"));
     });
 
     it("names the root lake after its folder when the name is unset", () => {
+        // Arrange
         const location = tempDir();
 
+        // Act
         const lakes = resolveLakes({ root: "documentation" }, location);
 
+        // Assert
         assert.equal(lakes[0]?.name, "documentation");
     });
 
     it("throws when name is set without root", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ name: "doclake" }, tempDir()),
             /names the 'root' lake/,
@@ -151,6 +164,7 @@ describe("resolveLakes", () => {
     });
 
     it("merges a base file, the repo file, and inline lakes", () => {
+        // Arrange
         const location = tempDir();
         const machine = tempDir();
         const global = tempDir();
@@ -173,6 +187,7 @@ describe("resolveLakes", () => {
         );
         const inline = tempDir();
 
+        // Act
         const lakes = resolveLakes(
             {
                 lakesFile: base,
@@ -181,6 +196,7 @@ describe("resolveLakes", () => {
             location,
         );
 
+        // Assert
         assert.deepEqual(
             lakes.map((lake) => [lake.name, lake.class]),
             [
@@ -194,6 +210,7 @@ describe("resolveLakes", () => {
     });
 
     it("keeps the implicit repo lake when only a base file is configured", () => {
+        // Arrange
         const location = tempDir();
         const base = join(tempDir(), "lakes.json");
         writeFileSync(
@@ -203,8 +220,10 @@ describe("resolveLakes", () => {
             }),
         );
 
+        // Act
         const lakes = resolveLakes({ lakesFile: base }, location);
 
+        // Assert
         assert.deepEqual(
             lakes.map((lake) => [lake.name, lake.class]),
             [
@@ -239,6 +258,7 @@ describe("resolveLakes", () => {
     });
 
     it("refuses non-repo classes and roots outside the location in the repo file", () => {
+        // Arrange
         const location = tempDir();
         mkdirSync(join(location, ".opencode"), { recursive: true });
 
@@ -246,15 +266,19 @@ describe("resolveLakes", () => {
             join(location, ".opencode/docs-lakes.json"),
             JSON.stringify({ lakes: [{ class: "wiki", root: "wiki" }] }),
         );
+
+        // Act & Assert
         assert.throws(
             () => resolveLakes({}, location),
             /may only declare "repo" lakes/,
         );
 
+        // Arrange
         writeFileSync(
             join(location, ".opencode/docs-lakes.json"),
             JSON.stringify({ lakes: [{ root: tempDir() }] }),
         );
+        // Act & Assert
         assert.throws(
             () => resolveLakes({}, location),
             /must stay inside the location/,
@@ -262,8 +286,10 @@ describe("resolveLakes", () => {
     });
 
     it("throws on duplicate names", () => {
+        // Arrange
         const location = tempDir();
 
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -280,11 +306,13 @@ describe("resolveLakes", () => {
     });
 
     it("throws when two lakes resolve to the same root", () => {
+        // Arrange
         const location = tempDir();
         const root = tempDir();
         const alias = join(tempDir(), "alias");
         symlinkSync(root, alias, "dir");
 
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -301,6 +329,7 @@ describe("resolveLakes", () => {
     });
 
     it("rejects a repo-local lake root that is a symlink outside the location", () => {
+        // Arrange
         const location = tempDir();
         const outside = tempDir();
         mkdirSync(join(location, ".opencode"), { recursive: true });
@@ -310,6 +339,7 @@ describe("resolveLakes", () => {
             JSON.stringify({ lakes: [{ root: "documentation" }] }),
         );
 
+        // Act & Assert
         assert.throws(
             () => resolveLakes({}, location),
             /must stay inside the location/,
@@ -317,6 +347,7 @@ describe("resolveLakes", () => {
     });
 
     it("allows a repo-local lake root that does not exist yet", () => {
+        // Arrange
         const location = tempDir();
         mkdirSync(join(location, ".opencode"), { recursive: true });
         writeFileSync(
@@ -324,12 +355,15 @@ describe("resolveLakes", () => {
             JSON.stringify({ lakes: [{ root: "documentation" }] }),
         );
 
+        // Act
         const lakes = resolveLakes({}, location);
 
+        // Assert
         assert.equal(lakes[0]?.root, join(location, "documentation"));
     });
 
     it("throws when root and lakes are both given", () => {
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -341,6 +375,7 @@ describe("resolveLakes", () => {
     });
 
     it("throws on a missing base file", () => {
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -352,8 +387,10 @@ describe("resolveLakes", () => {
     });
 
     it("reserves the instructions name and validates wiki writability", () => {
+        // Arrange
         const location = tempDir();
 
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -364,6 +401,7 @@ describe("resolveLakes", () => {
                 ),
             /reserved/,
         );
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -386,26 +424,34 @@ describe("resolveLakes", () => {
 
 describe("resolveNonNegativeInt", () => {
     it("passes zero and positive integers through", () => {
+        // Act & Assert
         assert.equal(resolveNonNegativeInt(0, "x", 3), 0);
+
+        // Act & Assert
         assert.equal(resolveNonNegativeInt(7, "x", 3), 7);
     });
 
     it("uses the fallback when unset", () => {
+        // Act & Assert
         assert.equal(resolveNonNegativeInt(undefined, "x", 3), 3);
     });
 
-    it("throws on a negative, fractional or non-number value", () => {
-        for (const value of [-1, 1.5, "3", null]) {
+    const invalid = [-1, 1.5, "3", null] as const;
+
+    for (const value of invalid) {
+        it(`throws on ${String(value)}, which is not a non-negative integer`, () => {
+            // Act & Assert
             assert.throws(
                 () => resolveNonNegativeInt(value, "x", 3),
                 /non-negative integer/,
             );
-        }
-    });
+        });
+    }
 });
 
 describe("collectDocPaths", () => {
     it("skips scratch, mirrors, dot directories and node_modules in a knowledge lake", () => {
+        // Arrange
         const root = tempDir();
         for (const dir of [
             "decisions",
@@ -419,10 +465,12 @@ describe("collectDocPaths", () => {
             writeFileSync(join(root, dir, "a.md"), "# A\n");
         }
 
+        // Act & Assert
         assert.deepEqual(collectDocPaths(root), ["decisions/a.md"]);
     });
 
     it("keeps named areas in a wiki lake but still skips dot-directories and dependencies", () => {
+        // Arrange
         const root = tempDir();
         for (const dir of [
             "requirements",
@@ -435,6 +483,7 @@ describe("collectDocPaths", () => {
             writeFileSync(join(root, dir, "a.md"), "# A\n");
         }
 
+        // Act & Assert
         assert.deepEqual(collectDocPaths(root, { profile: "wiki" }), [
             "plans/a.md",
             "requirements/a.md",
@@ -443,12 +492,14 @@ describe("collectDocPaths", () => {
     });
 
     it("excludes a nested lake root from the outer lake", () => {
+        // Arrange
         const root = tempDir();
         mkdirSync(join(root, "docs/aa"), { recursive: true });
         mkdirSync(join(root, "wiki"), { recursive: true });
         writeFileSync(join(root, "docs/aa/a.md"), "# A\n");
         writeFileSync(join(root, "wiki/b.md"), "# B\n");
 
+        // Act & Assert
         assert.deepEqual(
             collectDocPaths(root, { skip: [join(root, "wiki")] }),
             ["docs/aa/a.md"],
@@ -458,14 +509,17 @@ describe("collectDocPaths", () => {
 
 describe("wiki entries", () => {
     it("derives a summary from the first prose paragraph", () => {
+        // Arrange
         const body =
             "# Page\n\n[![badge](badge.png)](x)\n\n" +
             "First real sentence about the page.\n\n## Facts\n\n- x.\n";
 
+        // Act & Assert
         assert.equal(summaryOf(body), "First real sentence about the page.");
     });
 
     it("indexes prose and tables, not front-matter", () => {
+        // Act
         const entry = toEntry(
             "guide/regions.md",
             "---\nArea: guide\n---\n# Regions\n\n| Region | Code |\n" +
@@ -474,6 +528,7 @@ describe("wiki entries", () => {
             { class: "wiki", lake: "wiki", profile: "wiki" },
         );
 
+        // Assert
         assert.match(entry.text, /uksouth/);
         assert.equal(entry.area, "guide");
     });
@@ -481,6 +536,7 @@ describe("wiki entries", () => {
 
 describe("gitDates", () => {
     it("resolves paths for a lake rooted below the repo root", () => {
+        // Arrange
         const root = tempDir();
         mkdirSync(join(root, "docs"), { recursive: true });
         writeFileSync(join(root, "docs/a.md"), "# A\n");
@@ -488,14 +544,17 @@ describe("gitDates", () => {
         git(root, ["add", "docs/a.md"]);
         git(root, ["commit", "-qm", "add a"]);
 
+        // Act
         const dates = gitDates(join(root, "docs"), ["a.md"]);
 
+        // Assert
         assert.match(dates.get("a.md") ?? "", /^\d{4}-\d{2}-\d{2}$/);
     });
 });
 
 describe("per-lake reservation", () => {
     it("keeps a wiki result visible when repo docs fill the cap", () => {
+        // Arrange
         const repo = Array.from({ length: MAX_RESULTS + 2 }, (_, i) =>
             entry({ path: `r${i}.md`, lake: "repo", title: "Serena" }),
         );
@@ -507,16 +566,37 @@ describe("per-lake reservation", () => {
             summary: "serena note",
         });
 
+        // Act
         const reserved = rankDocs([...repo, wiki], "serena");
+
+        // Assert
+        assert.ok(reserved.entries.some((doc) => doc.lake === "wiki"));
+    });
+
+    it("drops a wiki result when the per-lake quota is zero", () => {
+        // Arrange
+        const repo = Array.from({ length: MAX_RESULTS + 2 }, (_, i) =>
+            entry({ path: `r${i}.md`, lake: "repo", title: "Serena" }),
+        );
+        const wiki = entry({
+            path: "wiki.md",
+            lake: "wiki",
+            class: "wiki",
+            title: "Other",
+            summary: "serena note",
+        });
+
+        // Act
         const unserved = rankDocs([...repo, wiki], "serena", {
             perLakeQuota: 0,
         });
 
-        assert.ok(reserved.entries.some((doc) => doc.lake === "wiki"));
+        // Assert
         assert.ok(!unserved.entries.some((doc) => doc.lake === "wiki"));
     });
 
     it("prefixes only non-primary lakes in render", () => {
+        // Act
         const text = render(
             [
                 entry({ path: "a.md", lake: "repo" }),
@@ -525,11 +605,13 @@ describe("per-lake reservation", () => {
             { primaryLake: "repo" },
         );
 
+        // Assert
         assert.match(text, /^a\.md/m);
         assert.match(text, /^wiki:b\.md/m);
     });
 
     it("prefixes a project README even when a lake has the same path", () => {
+        // Act
         const text = render(
             [
                 entry({ path: "README.md", lake: "repo", class: "repo" }),
@@ -542,6 +624,7 @@ describe("per-lake reservation", () => {
             { primaryLake: "repo" },
         );
 
+        // Assert
         assert.match(text, /^README\.md/m);
         assert.match(text, /^instructions:README\.md/m);
     });
@@ -578,22 +661,34 @@ describe("multi-lake tool", () => {
         return createDocsTool({ lakes });
     }
 
-    it("refuses an ambiguous bare read and accepts a lake prefix", async () => {
+    it("refuses an ambiguous bare read", async () => {
+        // Arrange
         const tool = toolOf();
 
+        // Act
         const ambiguous = await tool.execute({ read: "a.md" }, {} as never);
-        const prefixed = await tool.execute({ read: "wiki:a.md" }, {} as never);
-        const both = await tool.execute(
-            { lake: "wiki", read: "wiki:a.md" },
-            {} as never,
-        );
 
+        // Assert
         assert.match(String(ambiguous.content), /exists in multiple lakes/);
+    });
+
+    it("accepts a lake prefix and a matching lake selector", async () => {
+        // Arrange
+        const tool = toolOf();
+
+        // Act
+        const [prefixed, both] = await Promise.all([
+            tool.execute({ read: "wiki:a.md" }, {} as never),
+            tool.execute({ lake: "wiki", read: "wiki:a.md" }, {} as never),
+        ]);
+
+        // Assert
         assert.match(String(prefixed.content), /^wiki:a\.md — Wiki/);
         assert.match(String(both.content), /^wiki:a\.md — Wiki/);
     });
 
-    it("adds to the repo lake by default and refuses the wiki", async () => {
+    it("adds to the repo lake by default", async () => {
+        // Arrange
         const tool = toolOf();
         const add = {
             mode: "create" as const,
@@ -601,23 +696,42 @@ describe("multi-lake tool", () => {
             body: "# New\n\n### Facts\n\n- x.\n",
         };
 
+        // Act
         const repo = await tool.execute({ add } as never, {} as never);
+
+        // Assert
+        assert.equal(repo.metadata?.written, true);
+        assert.match(String(repo.content), /^repo:bb\/new\.md — created/);
+    });
+
+    it("refuses an add to the wiki lake", async () => {
+        // Arrange
+        const tool = toolOf();
+        const add = {
+            mode: "create" as const,
+            metadata: { Area: "bb", Keywords: ["beta"], Summary: "New." },
+            body: "# New\n\n### Facts\n\n- x.\n",
+        };
+
+        // Act
         const wiki = await tool.execute(
             { lake: "wiki", add } as never,
             {} as never,
         );
 
-        assert.equal(repo.metadata?.written, true);
-        assert.match(String(repo.content), /^repo:bb\/new\.md — created/);
+        // Assert
         assert.equal(wiki.metadata?.written, false);
         assert.match(String(wiki.content), /read-only/);
     });
 
     it("checks knowledge lakes and reports the wiki as unvalidated", async () => {
+        // Arrange
         const tool = toolOf();
 
+        // Act
         const result = await tool.execute({ check: true }, {} as never);
 
+        // Assert
         assert.match(String(result.content), /repo:/);
         assert.match(
             String(result.content),
@@ -627,10 +741,13 @@ describe("multi-lake tool", () => {
     });
 
     it("lists the configured lakes in help", async () => {
+        // Arrange
         const tool = toolOf();
 
+        // Act
         const result = await tool.execute({ search: "help" }, {} as never);
 
+        // Assert
         assert.match(
             String(result.content),
             /repo \(Repository \[repo\], writable, checked\)/,
@@ -692,9 +809,10 @@ describe("check validation scope", () => {
             { check: true },
             {} as never,
         );
-        const content = String(result.content);
 
         // Assert
+        const content = String(result.content);
+
         assert.doesNotMatch(content, /\bbad\.md/);
         assert.doesNotMatch(content, /H1/);
         assert.match(content, /^scope: read-only, not validated\.$/m);
@@ -722,9 +840,10 @@ describe("check validation scope", () => {
             { check: true },
             {} as never,
         );
-        const content = String(result.content);
 
         // Assert
+        const content = String(result.content);
+
         assert.doesNotMatch(content, /\bbad\.md/);
         assert.match(
             content,
@@ -764,9 +883,10 @@ describe("check validation scope", () => {
             { check: true },
             {} as never,
         );
-        const content = String(result.content);
 
         // Assert
+        const content = String(result.content);
+
         assert.match(content, /^one: read-only, not validated\.$/m);
         assert.match(content, /^two: read-only, not validated\.$/m);
         assert.doesNotMatch(content, /comply/);
@@ -805,11 +925,12 @@ describe("check validation scope", () => {
 
         // Act
         const result = await tool.execute({ check: true }, {} as never);
+
+        // Assert
         const content = String(result.content);
         const tail = content.match(/… and (\d+) more lines not shown/);
         const lake = lakes[0];
 
-        // Assert
         assert.ok(tail !== null);
         assert.ok(lake !== undefined);
         assert.match(content, /\bbad-0\.md/);
@@ -854,9 +975,10 @@ describe("check validation scope", () => {
 
         // Act
         const result = await tool.execute({ check: true }, {} as never);
-        const content = String(result.content);
 
         // Assert
+        const content = String(result.content);
+
         assert.match(content, /… and \d+ more lines not shown/);
         assert.match(content, /^readonly: read-only, not validated\.$/m);
     });
@@ -886,9 +1008,10 @@ describe("check validation scope", () => {
 
         // Act
         const result = await tool.execute({ check: true }, {} as never);
-        const content = String(result.content);
 
         // Assert – the head is empty and the cut is named.
+        const content = String(result.content);
+
         assert.match(content, /^… and \d+ more lines not shown\./);
         assert.match(content, /Narrow it per lake with the `lake` selector/);
         assert.ok(content.length < MAX_CHECK_CHARS);
@@ -953,12 +1076,16 @@ describe("nested lake roots", () => {
     }
 
     it("returns a nested lake's doc once, from the nested lake", async () => {
+        // Arrange
         const { tool } = fixture();
 
+        // Act
         const result = await tool.execute(
             { search: "stormtrooper" },
             {} as never,
         );
+
+        // Assert
         const text = String(result.content);
 
         assert.equal(text.match(/inner-only\.md/g)?.length, 1);
@@ -968,6 +1095,7 @@ describe("nested lake roots", () => {
     });
 
     it("dedupes relative repo lakes split across config and the repo file", async () => {
+        // Arrange
         const location = tempDir();
         const outerRoot = join(location, "documentation");
         const nestedRoot = join(outerRoot, "knowledge-share/doc-lake");
@@ -1009,40 +1137,45 @@ describe("nested lake roots", () => {
         );
         const tool = createDocsTool({ lakes: createLakes(specs) });
 
+        // Act
         const result = await tool.execute(
             { search: "stormtrooper" },
             {} as never,
         );
+
+        // Assert
         const text = String(result.content);
 
         assert.equal(text.match(/inner-only\.md/g)?.length, 1);
         assert.equal(text.match(/outer-only\.md/g)?.length, 1);
     });
 
-    it("skips the nested root whatever class the outer lake has", async () => {
-        for (const outerClass of [
-            "repo",
-            "machine",
-            "global",
-            "wiki",
-        ] as const) {
+    for (const outerClass of ["repo", "machine", "global", "wiki"] as const) {
+        it(`skips the nested root when the outer lake is ${outerClass}`, async () => {
+            // Arrange
             const { tool } = fixture(outerClass);
 
+            // Act
             const result = await tool.execute(
                 { search: "stormtrooper" },
                 {} as never,
             );
-            const text = String(result.content);
 
+            // Assert
+            const text = String(result.content);
             assert.equal(text.match(/inner-only\.md/g)?.length, 1, outerClass);
             assert.doesNotMatch(text, /megacortex\/knowledge/, outerClass);
-        }
-    });
+        });
+    }
 
     it("lists a nested lake's doc once in a blank search", async () => {
+        // Arrange
         const { tool } = fixture();
 
+        // Act
         const result = await tool.execute({ search: "" }, {} as never);
+
+        // Assert
         const text = String(result.content);
 
         assert.equal(text.match(/inner-only\.md/g)?.length, 1);
@@ -1050,13 +1183,16 @@ describe("nested lake roots", () => {
     });
 
     it("reads a nested lake's doc without a multiple-lakes refusal", async () => {
+        // Arrange
         const { tool } = fixture();
 
+        // Act
         const result = await tool.execute(
             { read: "machine/inner-only.md" },
             {} as never,
         );
 
+        // Assert
         assert.doesNotMatch(String(result.content), /multiple lakes/);
         assert.match(
             String(result.content),
@@ -1065,6 +1201,7 @@ describe("nested lake roots", () => {
     });
 
     it("writes to the writable nested lake, never the read-only outer one", async () => {
+        // Arrange
         const { tool, outerRoot, nestedRoot } = fixture();
         const add = {
             mode: "create" as const,
@@ -1076,9 +1213,11 @@ describe("nested lake roots", () => {
             body: "# Added\n\n### Facts\n\n- x.\n",
         };
 
+        // Act
         const result = await tool.execute({ add } as never, {} as never);
-        const written = join(nestedRoot, "reference/added.md");
 
+        // Assert
+        const written = join(nestedRoot, "reference/added.md");
         assert.match(
             String(result.content),
             /^doclake:reference\/added\.md — created/m,
@@ -1121,10 +1260,13 @@ describe("missing lake roots", () => {
     }
 
     it("flags a missing root after search results", async () => {
+        // Arrange
         const { tool, root } = toolOf();
 
+        // Act
         const result = await tool.execute({ search: "" }, {} as never);
 
+        // Assert
         assert.match(String(result.content), /Repo\./);
         assert.ok(
             String(result.content).includes(
@@ -1134,13 +1276,16 @@ describe("missing lake roots", () => {
     });
 
     it("stays quiet about a missing root outside the selected lake", async () => {
+        // Arrange
         const { tool } = toolOf();
 
+        // Act
         const result = await tool.execute(
             { search: "", lake: "repo" },
             {} as never,
         );
 
+        // Assert
         assert.doesNotMatch(String(result.content), /does not exist/);
     });
 
@@ -1155,11 +1300,13 @@ describe("missing lake roots", () => {
             writable: true,
         });
 
-        // Act / Assert
+        // Act & Assert
         assert.throws(
             () => lake.write("aa/note.md", "# Note\n"),
             /does not exist/,
         );
+
+        // Assert
         assert.equal(existsSync(root), false);
     });
 
@@ -1208,8 +1355,10 @@ describe("missing lake roots", () => {
     });
 
     it("refuses an add to a missing root without creating it", async () => {
+        // Arrange
         const { tool, root } = toolOf();
 
+        // Act
         const result = await tool.execute(
             {
                 lake: "doclake",
@@ -1226,6 +1375,7 @@ describe("missing lake roots", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(
             String(result.content),
@@ -1235,6 +1385,7 @@ describe("missing lake roots", () => {
     });
 
     it("refuses a lake write when the root is missing", () => {
+        // Arrange
         const root = join(tempDir(), "absent");
         const lake = createLakes([
             {
@@ -1246,18 +1397,24 @@ describe("missing lake roots", () => {
             },
         ])[0] as Lake;
 
+        // Act & Assert
         assert.throws(
             () => lake.write("aa/x.md", "x\n"),
             /does not exist; create it first/,
         );
+
+        // Assert
         assert.equal(existsSync(root), false);
     });
 
     it("marks a missing root in help", async () => {
+        // Arrange
         const { tool } = toolOf();
 
+        // Act
         const result = await tool.execute({ search: "help" }, {} as never);
 
+        // Assert
         assert.match(
             String(result.content),
             /doclake \(Personal \[machine\], writable, checked\): .* — missing/,
@@ -1289,14 +1446,18 @@ describe("lake path safety", () => {
     }
 
     it("does not report a symlinked file as present", () => {
+        // Arrange
         const { lake } = escapeFixture();
 
+        // Act & Assert
         assert.equal(lake.exists("linked.md"), false);
     });
 
     it("refuses to read a symlinked file", () => {
+        // Arrange
         const { lake } = escapeFixture();
 
+        // Act & Assert
         assert.throws(
             () => lake.read("linked.md"),
             /escapes the lake root or crosses a symlink/,
@@ -1304,12 +1465,16 @@ describe("lake path safety", () => {
     });
 
     it("refuses to write through a symlink and leaves the target untouched", () => {
+        // Arrange
         const { lake, outside } = escapeFixture();
 
+        // Act & Assert
         assert.throws(
             () => lake.write("linked.md", "overwritten\n"),
             /crosses a symlink/,
         );
+
+        // Assert
         assert.equal(
             readFileSync(join(outside, "secret.md"), "utf8"),
             "outside\n",
@@ -1317,11 +1482,13 @@ describe("lake path safety", () => {
     });
 
     it("refuses a path that runs through a symlinked directory", () => {
+        // Arrange
         const root = tempDir();
         const outside = tempDir();
         writeFileSync(join(outside, "page.md"), "outside\n");
         symlinkSync(outside, join(root, "linked"), "dir");
 
+        // Act & Assert
         assert.throws(
             () => lakeAt(root).read("linked/page.md"),
             /crosses a symlink/,
@@ -1329,16 +1496,20 @@ describe("lake path safety", () => {
     });
 
     it("refuses a symlink that points back inside the root", () => {
+        // Arrange
         const root = tempDir();
         writeFileSync(join(root, "real.md"), "# Real\n");
         symlinkSync(join(root, "real.md"), join(root, "alias.md"));
 
+        // Act & Assert
         assert.throws(() => lakeAt(root).read("alias.md"), /crosses a symlink/);
     });
 
     it("refuses a path that escapes the root", () => {
+        // Arrange
         const { lake } = escapeFixture();
 
+        // Act & Assert
         assert.throws(
             () => lake.write("../outside.md", "x\n"),
             /escapes the lake root/,
@@ -1373,13 +1544,16 @@ describe("lake path safety", () => {
         });
 
         // Assert – the write is published, not refused as an alias.
-        assert.ok(result !== undefined && "revision" in result);
+        assert.ok(result !== undefined);
+        assert.ok("revision" in (result as object));
     });
 
     it("refuses an add whose target is a symlink", async () => {
+        // Arrange
         const { lake, outside } = escapeFixture();
         const tool = createDocsTool({ lakes: [lake] });
 
+        // Act
         const result = await tool.execute(
             {
                 add: {
@@ -1396,6 +1570,7 @@ describe("lake path safety", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /Rejected:.*crosses a symlink/);
         assert.equal(
@@ -1406,7 +1581,8 @@ describe("lake path safety", () => {
 });
 
 describe("link check", () => {
-    it("flags a broken relative link and accepts a real one", () => {
+    it("accepts a real relative link", () => {
+        // Arrange
         const dir = tempDir();
         mkdirSync(join(dir, "aa"), { recursive: true });
         writeFileSync(join(dir, "aa/other.md"), "# Other\n");
@@ -1415,28 +1591,48 @@ describe("link check", () => {
             "# Title\n\n### Facts\n\n- See [other](other.md).\n";
         const entries = [toEntry("aa/a.md", raw, "2026-01-01")];
 
+        // Act
         const good = checkDocs(entries, () => raw, [], {
             exists: (path) => path === "aa/other.md",
         });
+
+        // Assert
+        assert.doesNotMatch(good, /broken link/);
+    });
+
+    it("flags a broken relative link", () => {
+        // Arrange
+        const dir = tempDir();
+        mkdirSync(join(dir, "aa"), { recursive: true });
+        writeFileSync(join(dir, "aa/other.md"), "# Other\n");
+        const raw =
+            "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\n" +
+            "# Title\n\n### Facts\n\n- See [other](other.md).\n";
+        const entries = [toEntry("aa/a.md", raw, "2026-01-01")];
+
+        // Act
         const bad = checkDocs(entries, () => raw, [], {
             exists: () => false,
         });
 
-        assert.doesNotMatch(good, /broken link/);
+        // Assert
         assert.match(bad, /broken link to other\.md/);
     });
 
     it("ignores URLs, anchors, images and escaping targets", () => {
+        // Arrange
         const raw =
             "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\n" +
             "# Title\n\n### Facts\n\n- [web](https://example.com/x.md)\n" +
             "- [anchor](#facts)\n- ![img](x.png)\n- [up](../../x.md)\n";
         const entries = [toEntry("aa/a.md", raw, "2026-01-01")];
 
+        // Act
         const report = checkDocs(entries, () => raw, [], {
             exists: () => false,
         });
 
+        // Assert
         assert.doesNotMatch(report, /broken link/);
     });
 
@@ -1480,6 +1676,7 @@ describe("link check", () => {
 
 describe("soft length note", () => {
     it("notes an add over maxDocLines without refusing", () => {
+        // Act
         const outcome = prepareAdd(
             {
                 mode: "create",
@@ -1490,23 +1687,27 @@ describe("soft length note", () => {
             { maxDocLines: 3 },
         );
 
+        // Assert
         assert.equal(outcome.action, "write");
-        if (outcome.action === "write") {
-            assert.equal(outcome.notes.length, 1);
-            assert.match(outcome.notes[0] ?? "", /maxDocLines/);
-        }
+        const notes = (outcome as { notes: readonly string[] }).notes;
+        assert.equal(notes.length, 1);
+        assert.match(notes[0] ?? "", /maxDocLines/);
     });
 
     it("notes a long doc in check", () => {
+        // Arrange
         const raw = goodRaw() + "\n- more.\n- more.\n";
         const entries = [toEntry("aa/a.md", raw, "2026-01-01")];
 
+        // Act
         const report = checkDocs(entries, () => raw, [], { maxDocLines: 3 });
 
+        // Assert
         assert.match(report, /body lines exceeds maxDocLines/);
     });
 
     it("disables the note when maxDocLines is zero", () => {
+        // Act
         const outcome = prepareAdd(
             {
                 mode: "create",
@@ -1517,15 +1718,15 @@ describe("soft length note", () => {
             { maxDocLines: 0 },
         );
 
+        // Assert
         assert.equal(outcome.action, "write");
-        if (outcome.action === "write") {
-            assert.deepEqual(outcome.notes, []);
-        }
+        assert.deepEqual((outcome as { notes: readonly string[] }).notes, []);
     });
 
     it("does not note a body exactly at maxDocLines", () => {
         // Arrange – this body is six lines: title, blank, heading, blank, two
         // claims. The note belongs to bodies that exceed the limit, not meet it.
+        // Act
         const outcome = prepareAdd(
             {
                 mode: "create",
@@ -1561,56 +1762,77 @@ describe("call-time lake notes", () => {
         return { tool: createDocsTool({ lakes }), root };
     }
 
-    it("clears the missing-root note without a restart", async () => {
+    it("clears the missing-root note in check without a restart", async () => {
+        // Arrange – the root is absent when the first check runs.
         const { tool, root } = lateLakeTool();
-
         const before = await tool.execute({ check: true }, {} as never);
-        const searchBefore = await tool.execute(
-            { search: "probe" },
-            {} as never,
-        );
-
         mkdirSync(root, { recursive: true });
         writeFileSync(
             join(root, "probe.md"),
             "---\nArea: probe\nKeywords: probe\nSummary: S.\n---\n# Probe\n\n### Facts\n\n- x.\n",
         );
 
+        // Act
         const after = await tool.execute({ check: true }, {} as never);
+
+        // Assert
+        assert.match(String(before.content), /does not exist/);
+        assert.equal(before.metadata?.checked, 0);
+        assert.doesNotMatch(String(after.content), /does not exist/);
+        assert.equal(after.metadata?.checked, 1);
+    });
+
+    it("clears the missing-root note in search without a restart", async () => {
+        // Arrange – the root is absent when the first search runs.
+        const { tool, root } = lateLakeTool();
+        const searchBefore = await tool.execute(
+            { search: "probe" },
+            {} as never,
+        );
+        mkdirSync(root, { recursive: true });
+        writeFileSync(
+            join(root, "probe.md"),
+            "---\nArea: probe\nKeywords: probe\nSummary: S.\n---\n# Probe\n\n### Facts\n\n- x.\n",
+        );
+
+        // Act
         const searchAfter = await tool.execute(
             { search: "probe" },
             {} as never,
         );
 
-        assert.match(String(before.content), /does not exist/);
-        assert.equal(before.metadata?.checked, 0);
+        // Assert
         assert.match(String(searchBefore.content), /does not exist/);
-        assert.doesNotMatch(String(after.content), /does not exist/);
-        assert.equal(after.metadata?.checked, 1);
         assert.doesNotMatch(String(searchAfter.content), /does not exist/);
         assert.match(String(searchAfter.content), /^probe\.md/m);
     });
 
     it("re-emits the note when a root disappears", async () => {
+        // Arrange – a root that existed for the first check, then vanishes.
         const { tool, root } = lateLakeTool();
         mkdirSync(root, { recursive: true });
         await tool.execute({ check: true }, {} as never);
-
         rmSync(root, { recursive: true, force: true });
+
+        // Act
         const result = await tool.execute({ check: true }, {} as never);
 
+        // Assert
         assert.match(String(result.content), /does not exist/);
         assert.equal(result.metadata?.checked, 0);
     });
 
     it("clears the unversioned note when the root gains git", async () => {
+        // Arrange
         const { tool, root } = lateLakeTool();
         mkdirSync(root, { recursive: true });
-
         const before = await tool.execute({ check: true }, {} as never);
         git(root, ["init", "-q"]);
+
+        // Act
         const after = await tool.execute({ check: true }, {} as never);
 
+        // Assert
         assert.match(String(before.content), /not inside a git work tree/);
         assert.doesNotMatch(
             String(after.content),
@@ -1619,12 +1841,15 @@ describe("call-time lake notes", () => {
     });
 
     it("keeps help in agreement with check", async () => {
+        // Arrange
         const { tool, root } = lateLakeTool();
-
         const before = await tool.execute({ search: "help" }, {} as never);
         mkdirSync(root, { recursive: true });
+
+        // Act
         const after = await tool.execute({ search: "help" }, {} as never);
 
+        // Assert
         assert.match(String(before.content), /— missing/);
         assert.doesNotMatch(String(after.content), /— missing/);
     });
@@ -1670,31 +1895,47 @@ describe("nested lakes", () => {
         return { tool: createDocsTool({ lakes }), innerRoot };
     }
 
-    it("attributes the inner doc to the inner lake only", async () => {
+    it("attributes the inner doc to the inner lake only in check", async () => {
+        // Arrange
         const { tool } = nestedTool(true);
 
+        // Act
         const checked = await tool.execute({ check: true }, {} as never);
-        const found = await tool.execute({ search: "inner" }, {} as never);
 
+        // Assert
         const content = String(checked.content);
         assert.match(content, /outer:\nAll 2 docs comply\./);
         assert.match(content, /inner:\nAll 1 docs comply\./);
         assert.doesNotMatch(content, /outer:.*inner\.md/);
         assert.equal(checked.metadata?.checked, 3);
+    });
+
+    it("attributes the inner doc to the inner lake only in search", async () => {
+        // Arrange
+        const { tool } = nestedTool(true);
+
+        // Act
+        const found = await tool.execute({ search: "inner" }, {} as never);
+
+        // Assert
         assert.match(String(found.content), /^inner:inner\.md/m);
         assert.doesNotMatch(String(found.content), /outer:.*inner\.md/);
     });
 
     it("keeps a sibling of the nested root in the outer lake", async () => {
+        // Arrange
         const { tool } = nestedTool();
 
+        // Act
         const found = await tool.execute({ search: "zephyr" }, {} as never);
 
+        // Assert
         assert.match(String(found.content), /^sibling\.md/m);
         assert.doesNotMatch(String(found.content), /inner:sibling\.md/m);
     });
 
     it("keeps near-twin pairing inside each lake", async () => {
+        // Arrange
         const outerRoot = tempDir();
         const innerRoot = join(outerRoot, "inner");
         const twin = (name: string): string =>
@@ -1722,7 +1963,10 @@ describe("nested lakes", () => {
         ]);
         const tool = createDocsTool({ lakes });
 
+        // Act
         const result = await tool.execute({ check: true }, {} as never);
+
+        // Assert
         const content = String(result.content);
 
         assert.match(content, /outer:\n[^]*a\.md and b\.md: near-twins/);
@@ -1731,8 +1975,10 @@ describe("nested lakes", () => {
     });
 
     it("writes to the deepest writable lake when the outer is read-only", async () => {
+        // Arrange
         const { tool, innerRoot } = nestedTool();
 
+        // Act
         const result = await tool.execute(
             {
                 add: {
@@ -1748,12 +1994,14 @@ describe("nested lakes", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, true);
         assert.match(String(result.content), /^inner:new\/new\.md — created/);
         assert.ok(existsSync(join(innerRoot, "new", "new.md")));
     });
 
     it("reads a bare path from the narrowest enclosing lake", async () => {
+        // Arrange
         const outerRoot = tempDir();
         const innerRoot = join(outerRoot, "inner");
         const doc = (title: string): string =>
@@ -1779,12 +2027,15 @@ describe("nested lakes", () => {
         ]);
         const tool = createDocsTool({ lakes });
 
+        // Act
         const result = await tool.execute({ read: "shared.md" }, {} as never);
 
+        // Assert
         assert.match(String(result.content), /^inner:shared\.md — Inner/);
     });
 
-    it("keeps a symlinked inner root contained on real paths", async () => {
+    it("keeps a symlinked inner root contained on real paths in check", async () => {
+        // Arrange
         const outerRoot = tempDir();
         const innerReal = join(outerRoot, "inner");
         const alias = join(tempDir(), "inner-alias");
@@ -1816,17 +2067,58 @@ describe("nested lakes", () => {
         ]);
         const tool = createDocsTool({ lakes });
 
+        // Act
         const checked = await tool.execute({ check: true }, {} as never);
-        const found = await tool.execute({ search: "inner" }, {} as never);
 
+        // Assert
         assert.match(String(checked.content), /inner:\nAll 1 docs comply\./);
         assert.equal(checked.metadata?.checked, 2);
+    });
+
+    it("keeps a symlinked inner root contained on real paths in search", async () => {
+        // Arrange
+        const outerRoot = tempDir();
+        const innerReal = join(outerRoot, "inner");
+        const alias = join(tempDir(), "inner-alias");
+        writeFileSync(
+            join(outerRoot, "outer.md"),
+            "---\nArea: outer\nKeywords: outer\nSummary: Outer.\n---\n# Outer\n\n### Facts\n\n- x.\n",
+        );
+        mkdirSync(innerReal, { recursive: true });
+        writeFileSync(
+            join(innerReal, "inner.md"),
+            "---\nArea: inner\nKeywords: inner\nSummary: Inner.\n---\n# Inner\n\n### Facts\n\n- x.\n",
+        );
+        symlinkSync(innerReal, alias, "dir");
+        const lakes = createLakes([
+            {
+                name: "outer",
+                class: "repo",
+                root: outerRoot,
+                profile: "knowledge",
+                writable: true,
+            },
+            {
+                name: "inner",
+                class: "repo",
+                root: alias,
+                profile: "knowledge",
+                writable: true,
+            },
+        ]);
+        const tool = createDocsTool({ lakes });
+
+        // Act
+        const found = await tool.execute({ search: "inner" }, {} as never);
+
+        // Assert
         assert.match(String(found.content), /^inner:inner\.md/m);
         assert.doesNotMatch(String(found.content), /^outer:inner\/inner\.md/m);
     });
 });
 describe("config validation", () => {
     it("rejects a non-array lakes option", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakes: "nope" }, tempDir()),
             /must be an array/,
@@ -1834,23 +2126,33 @@ describe("config validation", () => {
     });
 
     it("rejects a non-string lakesFile option", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakesFile: 42 }, tempDir()),
             /non-empty string path/,
         );
     });
 
-    it("rejects malformed JSON and a missing lakes array", () => {
+    it("rejects malformed JSON", () => {
+        // Arrange
         const location = tempDir();
         const broken = join(tempDir(), "broken.json");
         writeFileSync(broken, "{");
+
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakesFile: broken }, location),
             /not valid JSON/,
         );
+    });
 
+    it("rejects a config file with no lakes array", () => {
+        // Arrange
+        const location = tempDir();
         const wrong = join(tempDir(), "wrong.json");
         writeFileSync(wrong, JSON.stringify({ notLakes: [] }));
+
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakesFile: wrong }, location),
             /must contain a "lakes" array/,
@@ -1858,6 +2160,7 @@ describe("config validation", () => {
     });
 
     it("rejects a non-object lake entry", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakes: [42] }, tempDir()),
             /must be an object/,
@@ -1865,6 +2168,7 @@ describe("config validation", () => {
     });
 
     it("rejects an unknown class", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakes: [{ class: "team" }] }, tempDir()),
             /lake class must be one of/,
@@ -1872,6 +2176,7 @@ describe("config validation", () => {
     });
 
     it("rejects a non-repo lake with no root", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakes: [{ class: "machine" }] }, tempDir()),
             /needs a root path/,
@@ -1879,6 +2184,7 @@ describe("config validation", () => {
     });
 
     it("rejects a non-string root", () => {
+        // Act & Assert
         assert.throws(
             () => resolveLakes({ lakes: [{ root: 42 }] }, tempDir()),
             /root must be a string/,
@@ -1886,6 +2192,7 @@ describe("config validation", () => {
     });
 
     it("rejects an unsafe name", () => {
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -1897,6 +2204,7 @@ describe("config validation", () => {
     });
 
     it("rejects a non-boolean writable", () => {
+        // Act & Assert
         assert.throws(
             () =>
                 resolveLakes(
@@ -1953,21 +2261,20 @@ describe("tool lake filters", () => {
     }
 
     it("filters search by lake and by the instructions source", async () => {
+        // Arrange
         const tool = filteredTool();
 
-        const wiki = await tool.execute(
-            { search: "gateway", lake: "wiki" },
-            {} as never,
-        );
-        const readme = await tool.execute(
-            { search: "widget", lake: "instructions" },
-            {} as never,
-        );
-        const missing = await tool.execute(
-            { search: "gateway", lake: "nope" },
-            {} as never,
-        );
+        // Act
+        const [wiki, readme, missing] = await Promise.all([
+            tool.execute({ search: "gateway", lake: "wiki" }, {} as never),
+            tool.execute(
+                { search: "widget", lake: "instructions" },
+                {} as never,
+            ),
+            tool.execute({ search: "gateway", lake: "nope" }, {} as never),
+        ]);
 
+        // Assert
         assert.match(String(wiki.content), /^wiki:page\.md/m);
         assert.match(
             String(readme.content),
@@ -1977,25 +2284,23 @@ describe("tool lake filters", () => {
     });
 
     it("refuses check and read for an unknown or wiki lake", async () => {
+        // Arrange
         const tool = filteredTool();
 
-        const missingCheck = await tool.execute(
-            { check: true, lake: "nope" },
-            {} as never,
-        );
-        const wikiCheck = await tool.execute(
-            { check: true, lake: "wiki" },
-            {} as never,
-        );
-        const repoCheck = await tool.execute(
-            { check: true, lake: "repo" },
-            {} as never,
-        );
-        const missingRead = await tool.execute(
-            { read: "trap.md", lake: "nope" },
-            {} as never,
-        );
+        // Act
+        const [missingCheck, wikiCheck, repoCheck, missingRead, readmeRead] =
+            await Promise.all([
+                tool.execute({ check: true, lake: "nope" }, {} as never),
+                tool.execute({ check: true, lake: "wiki" }, {} as never),
+                tool.execute({ check: true, lake: "repo" }, {} as never),
+                tool.execute({ read: "trap.md", lake: "nope" }, {} as never),
+                tool.execute(
+                    { read: "instructions:packages/api/README.md" },
+                    {} as never,
+                ),
+            ]);
 
+        // Assert
         assert.match(String(missingCheck.content), /lake named 'nope'/i);
         assert.match(
             String(wikiCheck.content),
@@ -2003,26 +2308,25 @@ describe("tool lake filters", () => {
         );
         assert.match(String(repoCheck.content), /All 1 docs comply/);
         assert.match(String(missingRead.content), /lake named 'nope'/i);
-
-        const readmeRead = await tool.execute(
-            { read: "instructions:packages/api/README.md" },
-            {} as never,
-        );
         assert.match(String(readmeRead.content), /built-in read tool/);
     });
 
     it("reports a missing doc in an explicitly selected lake", async () => {
+        // Arrange
         const tool = filteredTool();
 
+        // Act
         const result = await tool.execute(
             { read: "repo:missing.md" },
             {} as never,
         );
 
+        // Assert
         assert.match(String(result.content), /No doc at repo:missing\.md\./);
     });
 
     it("refuses add when every knowledge lake is read-only", async () => {
+        // Arrange
         const root = tempDir();
         const wikiRoot = tempDir();
         const lakes = createLakes([
@@ -2043,6 +2347,7 @@ describe("tool lake filters", () => {
         ]);
         const tool = createDocsTool({ lakes });
 
+        // Act
         const result = await tool.execute(
             {
                 add: {
@@ -2058,19 +2363,22 @@ describe("tool lake filters", () => {
             {} as never,
         );
 
+        // Assert
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /no writable knowledge lake/);
     });
 
     it("reads a unique bare path and a lake-prefixed path", async () => {
+        // Arrange
         const tool = filteredTool();
 
-        const unique = await tool.execute({ read: "trap.md" }, {} as never);
-        const prefixed = await tool.execute(
-            { read: "wiki:page.md" },
-            {} as never,
-        );
+        // Act
+        const [unique, prefixed] = await Promise.all([
+            tool.execute({ read: "trap.md" }, {} as never),
+            tool.execute({ read: "wiki:page.md" }, {} as never),
+        ]);
 
+        // Assert
         assert.match(String(unique.content), /^repo:trap\.md — Trap/);
         assert.match(String(prefixed.content), /^wiki:page\.md — Page/);
     });
@@ -2078,14 +2386,17 @@ describe("tool lake filters", () => {
 
 describe("summary and target edges", () => {
     it("returns no summary without an H1", () => {
+        // Act & Assert
         assert.equal(summaryOf("Just prose.\n"), "");
     });
 
     it("drops fenced blocks and list blocks from the summary", () => {
+        // Arrange
         const body =
             "# Page\n\n```\nignored\n```\n\n- [A](a.md)\n- [B](b.md)\n\n" +
             "The real summary.\n";
 
+        // Act & Assert
         assert.equal(summaryOf(body), "The real summary.");
     });
 
@@ -2101,10 +2412,12 @@ describe("summary and target edges", () => {
     });
 
     it("gathers inline and reference link targets outside fences", () => {
+        // Arrange
         const body =
             "```\n[inside](inside.md)\n```\n" +
             "[inline](inline.md)\n[ref]: ref.md\n";
 
+        // Act & Assert
         assert.deepEqual(
             markdownTargets(body).filter((target) => target.endsWith(".md")),
             ["inline.md", "ref.md"],
@@ -2122,8 +2435,9 @@ describe("summary and target edges", () => {
         assert.deepEqual(targets, ["kept.md"]);
     });
 
-    it("refuses a target with no stem and a trailing slash", () => {
-        for (const path of [".md", "aa/"]) {
+    for (const path of [".md", "aa/"]) {
+        it(`refuses ${path} as a target with no stem or a trailing slash`, () => {
+            // Act
             const outcome = prepareAdd(
                 {
                     mode: "create",
@@ -2137,42 +2451,53 @@ describe("summary and target edges", () => {
                 },
                 [],
             );
+
+            // Assert
             assert.equal(outcome.action, "refuse", path);
-        }
-    });
+        });
+    }
 });
 
 describe("dates and collection edges", () => {
     it('falls back to mtime for an untracked file and "" for a missing one', () => {
+        // Arrange
         const root = tempDir();
         writeFileSync(join(root, "a.md"), "# A\n");
 
+        // Act
         const dates = fallbackDates(root, ["a.md", "missing.md"]);
 
+        // Assert
         assert.match(dates.get("a.md") ?? "", /^\d{4}-\d{2}-\d{2}$/);
         assert.equal(dates.get("missing.md"), "");
     });
 
     it("keeps a git date instead of the file mtime", () => {
+        // Arrange
         const root = tempDir();
         writeFileSync(join(root, "a.md"), "# A\n");
         git(root, ["init", "-q"]);
         git(root, ["add", "a.md"]);
         git(root, ["commit", "-qm", "add a"]);
 
+        // Act
         const dates = fallbackDates(root, ["a.md"]);
 
+        // Assert
         assert.match(dates.get("a.md") ?? "", /^\d{4}-\d{2}-\d{2}$/);
     });
 
     it("returns nothing when the root is a file", () => {
+        // Arrange
         const file = join(tempDir(), "not-a-dir.md");
         writeFileSync(file, "# A\n");
 
+        // Act & Assert
         assert.deepEqual(collectDocPaths(file), []);
     });
 
     it("skips a symlinked directory and a non-Markdown file", () => {
+        // Arrange
         const root = tempDir();
         const outside = tempDir();
         writeFileSync(join(outside, "a.md"), "# A\n");
@@ -2180,10 +2505,12 @@ describe("dates and collection edges", () => {
         writeFileSync(join(root, "notes.txt"), "not a doc\n");
         writeFileSync(join(root, "real.md"), "# Real\n");
 
+        // Act & Assert
         assert.deepEqual(collectDocPaths(root), ["real.md"]);
     });
 
     it("treats a non-text tool result as a search miss", () => {
+        // Act
         const line = missNudgeFor(
             {
                 tool: "grep",
@@ -2194,6 +2521,7 @@ describe("dates and collection edges", () => {
             false,
         );
 
+        // Assert
         assert.match(String(line), /knowledge lakes/);
     });
 });
@@ -2212,6 +2540,7 @@ describe("readmePaths symlink filtering", () => {
     }
 
     it("excludes an untracked symlinked README that points outside the tree", () => {
+        // Arrange
         const project = tempDir();
         const outside = tempDir();
         git(project, ["init", "-q"]);
@@ -2219,7 +2548,10 @@ describe("readmePaths symlink filtering", () => {
         symlinkSync(outside, join(project, "linked"), "dir");
         symlinkSync(join(outside, "notes.md"), join(project, "README.md"));
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), []);
+
+        // Assert
         assert.ok(
             !collectReadmes(project, (_paths) => new Map(), []).some(
                 (readme) => readme.path === "README.md",
@@ -2228,6 +2560,7 @@ describe("readmePaths symlink filtering", () => {
     });
 
     it("excludes a broken symlinked README", () => {
+        // Arrange
         const project = tempDir();
         git(project, ["init", "-q"]);
         symlinkSync(
@@ -2235,21 +2568,28 @@ describe("readmePaths symlink filtering", () => {
             join(project, "README.md"),
         );
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), []);
     });
 
     it("includes an untracked regular README", async () => {
+        // Arrange
         const project = tempDir();
         git(project, ["init", "-q"]);
         writeFileSync(join(project, "README.md"), "# Ours\n");
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), ["README.md"]);
     });
 
     it("includes a tracked regular README", async () => {
+        // Arrange
         const project = trackedProject(["README.md"]);
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), ["README.md"]);
+
+        // Assert
         assert.deepEqual(
             collectReadmes(project, () => new Map(), []).map(
                 (entry) => entry.path,
@@ -2259,13 +2599,16 @@ describe("readmePaths symlink filtering", () => {
     });
 
     it("excludes a tracked README deleted from disk", () => {
+        // Arrange
         const project = trackedProject(["README.md"]);
         rmSync(join(project, "README.md"));
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), []);
     });
 
     it("excludes a README behind a symlinked intermediate directory", () => {
+        // Arrange
         const outside = tempDir();
         writeFileSync(join(outside, "README.md"), "# Outside content\n");
         const project = tempDir();
@@ -2277,6 +2620,7 @@ describe("readmePaths symlink filtering", () => {
         rmSync(join(project, "nested"), { recursive: true });
         symlinkSync(outside, join(project, "nested"), "dir");
 
+        // Act & Assert
         assert.deepEqual(
             readmePaths(project),
             [],
@@ -2285,6 +2629,7 @@ describe("readmePaths symlink filtering", () => {
     });
 
     it("still includes a tracked nested README committed under a directory", async () => {
+        // Arrange
         const project = tempDir();
         git(project, ["init", "-q"]);
         mkdirSync(join(project, "docs"));
@@ -2292,16 +2637,19 @@ describe("readmePaths symlink filtering", () => {
         git(project, ["add", "docs/README.md"]);
         git(project, ["commit", "-qm", "fixture"]);
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), ["docs/README.md"]);
     });
 
     it("filters a symlinked README through the fallback walk outside git", async () => {
+        // Arrange
         const project = tempDir();
         const outside = tempDir();
         writeFileSync(join(outside, "notes.md"), "# Not ours\n");
         writeFileSync(join(project, "README.md"), "# Ours\n");
         symlinkSync(join(outside, "notes.md"), join(project, "readme.md"));
 
+        // Act & Assert
         assert.deepEqual(readmePaths(project), ["README.md"]);
     });
 });

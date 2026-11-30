@@ -148,6 +148,10 @@ test("the installed artifact carries no docs-harness bridge", () => {
     );
 });
 
+// Why use process-spawn here: the subject is the installed pinned otc replay
+// binary, run synchronously over the committed mini corpus into a temp
+// directory — offline, with no model or container; its exit status, stdout and
+// written report are the assertion.
 test("recorded docs evidence replays through the installed evaluator", (t) => {
     // Arrange: the committed mini corpus and the installed binary.
     const out = mkdtempSync(join(tmpdir(), "docs-otc-replay-"));
