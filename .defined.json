@@ -1,5 +1,6 @@
 {
     "version": "c67a11c07de6",
+    "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
             "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts'",
