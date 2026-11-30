@@ -7,6 +7,10 @@
 > supported fresh operation here is the read-only `status.mts` observation.
 > The retained files, their classifications and removal conditions:
 > [legacy-inventory.md](../../../../../evaluations/legacy-inventory.md).
+>
+> **The legacy machinery this recipe invokes was retired on 2026-11-30** and
+> archived at tag `legacy-prod014-archive`; run the recipe from that tag, not
+> the working tree.
 
 Two source modes:
 

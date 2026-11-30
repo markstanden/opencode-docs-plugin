@@ -430,8 +430,10 @@ paths and summaries only; never snapshot a real docs tree into it.
 `tests/fixtures/placement-cases.json` is a synthetic evaluation fixture for
 the placement guidance (cases E01–E18, each with a claim, evidence,
 destinations, expected scope or action, acceptable rationale and tempting
-wrong answer). `tests/fixtures/placement-harness/harness.mts` runs the cases
-behaviourally: `generate` materialises one prompt, one pristine fixture tree
+wrong answer). **Retired 2026-11-30 and archived at tag
+`legacy-prod014-archive`:** the harness described below is historical; fresh
+evaluation uses OTC. `tests/fixtures/placement-harness/harness.mts` ran the
+cases behaviourally: `generate` materialises one prompt, one pristine fixture tree
 and one out-of-band rubric per case (defaults `~/tmp/docs-placement/` for
 prompts, rubrics and results, `~/test-dir/docs-placement/` for fixtures),
 `run` copies one case into a stamped results directory and drives a headless

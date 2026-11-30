@@ -23,29 +23,28 @@ npm ci
 
 ## Task selector
 
-| Task                         | Command                                                                                                                        | Provider calls                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| One behaviour, one file      | `node --test tests/<file>.test.ts`                                                                                             | none                                                                                       |
-| Inner loop                   | `npm test && npm run typecheck`                                                                                                | none                                                                                       |
-| Frozen legacy engine         | `npm run test:legacy` (historical verification only; never the product verdict)                                                | none                                                                                       |
-| Final verdict                | `defined comply` (owns typecheck, formatting, scoped coverage — `.defined.json`)                                               | none; may repair the tree                                                                  |
-| PR head verification         | clean checkout → `defined comply --full`; record `git rev-parse HEAD` and `git status --porcelain` at the same SHA (AGENTS.md) | none                                                                                       |
-| Placement sweep (historical) | placement-trials skill / `/placement`                                                                                          | real model calls — the route is the frozen harness, not a fresh campaign                   |
-| Product evaluation via OTC   | [evaluations/README.md](evaluations/README.md): `npm --prefix evaluations ci && npm --prefix evaluations run validate`         | none for validate; `run`/`freeze` may make paid calls and needs explicit authorisation     |
-| Registered prod014 campaign  | [campaign README](tests/fixtures/placement-harness/prod014/campaign/README.md) + read-only `status.mts`                        | paid dispatch only through run-card steps, under the campaign's frozen models and ceilings |
+| Task                        | Command                                                                                                                        | Provider calls                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| One behaviour, one file     | `node --test tests/<file>.test.ts`                                                                                             | none                                                                                   |
+| Inner loop                  | `npm test && npm run typecheck`                                                                                                | none                                                                                   |
+| Final verdict               | `defined comply` (owns typecheck, formatting, scoped coverage — `.defined.json`)                                               | none; may repair the tree                                                              |
+| PR head verification        | clean checkout → `defined comply --full`; record `git rev-parse HEAD` and `git status --porcelain` at the same SHA (AGENTS.md) | none                                                                                   |
+| Product evaluation via OTC  | [evaluations/README.md](evaluations/README.md): `npm --prefix evaluations ci && npm --prefix evaluations run validate`         | none for validate; `run`/`freeze` may make paid calls and needs explicit authorisation |
+| Registered prod014 campaign | [campaign README](tests/fixtures/placement-harness/prod014/campaign/README.md) + read-only `status.mts`                        | none for status; the trial runner is archived at tag `legacy-prod014-archive`          |
 
 `npm test` and `npm run typecheck` are the fast inner loop; the gate re-runs
 typecheck, formatting and coverage itself — do not prescribe separate full
 runs of them before handing back.
 
-## Product and legacy test populations
+## Test populations
 
-`npm test` runs the product contract tests only. The tests under
-`tests/legacy/` exercise the frozen prod014 engine and its analysis; they are
-historical verification, never the product verdict, and their files are
-excluded from product coverage. Run them with `npm run test:legacy` when the
-change touches the retained legacy route. A behaviour that belongs to the
-shipped plugin belongs in `tests/`, not `tests/legacy/`.
+`npm test` runs the product contract tests, and `npm run test:coverage`
+instruments `src/**` only. The frozen prod014 **trial runner** and its
+`tests/legacy/` engine tests were retired on 2026-11-30 and archived at tag
+`legacy-prod014-archive`: reproduce a past trial from that tag (or the pinned
+revision), never from the working tree. The analysis engine and the campaign's
+read-only `status.mts` remain. A behaviour that belongs to the shipped plugin
+belongs in `tests/`.
 
 ## Contract tests
 
@@ -59,12 +58,12 @@ shipped plugin belongs in `tests/`, not `tests/legacy/`.
 - Every bug fix ships a test that fails against the pre-fix code.
 - Hermeticity is mandatory (AGENTS.md "Test isolation").
 
-## Legacy trial analysis (frozen route)
+## Legacy trial analysis (retained historical engine)
 
 Fresh recorded-evidence analysis uses `otc replay` (see
 [evaluations/README.md](evaluations/README.md)). The analyser below is the
-frozen legacy route and its tests run under `npm run test:legacy`, not
-`npm test`.
+retained historical analysis engine; its engine tests were retired with the
+trial runner on 2026-11-30 and archived at tag `legacy-prod014-archive`.
 
 `tests/fixtures/placement-harness/analysis/analyse.mts` — the historical
 offline analyser: manifest validation, explicit-state evidence loading,
@@ -86,10 +85,10 @@ Verified replay anchors:
 ## Historical behavioural placement trials
 
 Fresh product evaluation goes through OTC
-([evaluations/README.md](evaluations/README.md)). The harness below is the
-**frozen historical route** for the E01–E18 and D/R/W families; invoke it
-deliberately, and prefer the pinned revision (`76ed331e`) over the working
-tree when reproducing a past result.
+([evaluations/README.md](evaluations/README.md)). The route below was **retired
+on 2026-11-30 and archived at tag `legacy-prod014-archive`**; reproduce from
+that tag or the pinned revision, never from the working tree. The description
+is retained as the historical operating record.
 
 `tests/fixtures/placement-harness/harness.mts` runs
 `tests/fixtures/placement-cases.json` (E01–E18) and

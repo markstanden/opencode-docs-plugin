@@ -102,28 +102,28 @@ user.name=t`), signing and ambient config walled off
   dependencies; never install it into the shipped product. Recorded-evidence
   analysis and new campaigns use OTC. The retained legacy files, their
   classifications and removal conditions: evaluations/legacy-inventory.md.
-- `npm test` is product-only; the frozen engine's tests are behind
-  `npm run test:legacy` and never contribute to the product verdict or
-  coverage.
+- `npm test` is product-only and covers the shipped plugin; the frozen trial
+  runner and its engine tests were retired (see Trial harness).
 - Registered prod014 campaigns: the campaign README under
   tests/fixtures/placement-harness/prod014/campaign/ and its read-only
-  status.mts. `/placement` and the placement-trials skill document the frozen
-  historical route and never override a registered campaign's frozen models,
-  ceilings or attempt selection. New campaigns use OTC, not a new prod014
-  root.
+  status.mts remain the observation surface. New campaigns and fresh
+  evaluation use OTC, not a new prod014 root.
 - Handbacks and trial reports: templates/agent-handback.md and
   templates/trial-feedback-report.md — output contracts, not authority.
 
 ## Trial harness
 
-- Decision-bearing campaign code is strict TypeScript under
-  `tests/fixtures/placement-harness/analysis/`. It is the frozen legacy
-  engine: `npm run test:legacy` runs its contract and materialised-CLI
-  regressions on CPU with no provider calls, and `npm test` does not.
+- The frozen prod014 **trial runner** — `harness.mts`, `container-run.sh`, the
+  `Containerfile`, the `ac/` trial commands and the `tests/legacy/` engine
+  tests — was retired on 2026-11-30 and archived at tag
+  `legacy-prod014-archive`. The analysis engine and the campaign's read-only
+  `status.mts` remain as historical support. Reproduce a past trial from that
+  tag or the pinned revision, never from the working tree. Fresh campaigns and
+  recorded-evidence analysis use OTC.
 - `tests/fixtures/placement-harness/prod014/campaign/scripts.json` is frozen
-  historical data for replay. `materialise.mts` verifies it and also copies
-  the pinned runner modules listed in `runner.json`; regenerate the snapshot
-  and pins (`materialise.mts --snapshot`) whenever a pinned module changes.
+  historical data for replay. `materialise.mts` verifies it and copies the
+  pinned runner modules listed in `runner.json`; both live in the archive tag,
+  so materialise from there.
 - Parse external evidence as `unknown` at the boundary and keep missing,
   malformed and unknown as distinct states. A journal line, ledger event or
   answer earns credit only through the checked evidence boundary.
@@ -134,7 +134,6 @@ user.name=t`), signing and ambient config walled off
 
 ```bash
 npm test          # product tests (node --test)
-npm run test:legacy   # frozen legacy engine, only when it changed
 npm run typecheck
 defined comply    # the verdict — bootstrap, repair and verify
 ```

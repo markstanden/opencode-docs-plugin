@@ -1,19 +1,31 @@
 # Retained legacy harness inventory
 
-Every file retained under `tests/fixtures/placement-harness/` and `tests/fixtures/analysis/` after the OTC extraction, with its classification. Nothing here runs in `npm test`; the engine tests that exercise it are behind `npm run test:legacy`.
+> **Retired 2026-11-30.** The prod014 **trial runner** — `harness.mts`,
+> `container-run.sh`, `Containerfile`, the `ac/` trial commands and the 36
+> `tests/legacy/` engine tests — was removed from the working tree and archived
+> at tag `legacy-prod014-archive` (the `placement-trials` skill and `/placement`
+> command went with it). The frozen campaign's read-only `status.mts` and its
+> analysis engine stay: `analysis/**`, `ac-scoring.mts` and `ac/campaign.mts`
+> are imported by the retained campaign scripts and are reclassified as
+> historical support. Nothing here runs in `npm test`; the product suite is
+> `tests/*.test.ts`. The table below records the pre-retirement inventory; the
+> 7 retired machinery rows are historical.
+
+Every file retained under `tests/fixtures/placement-harness/` and `tests/fixtures/analysis/` after the OTC extraction, with its classification.
 
 ## Classifications
 
-- **historical material** — immutable recorded evidence and frozen campaign inputs. Bytes, ids and receipts are never rewritten, and no frozen root is resumed or replayed through OTC.
+- **historical material** — immutable recorded evidence and frozen campaign inputs. Bytes, ids and receipts are never rewritten, and no frozen root is resumed or replayed through OTC. Includes the retained analysis engine (`analysis/**`, `ac-scoring.mts`, `ac/campaign.mts`) that the frozen campaign's status and closure commands import.
 - **fixture data** — product-owned data the evaluation bundle needs (primary checkers, seeds, scenario names, manifests). Kept where the existing checks and the frozen route read it.
-- **legacy machinery** — the old live engine: generation, container dispatch, judging, analysis and its harness. Ported to OTC; retained to reproduce the frozen route and as a parity oracle, never invoked by fresh commands.
+- **legacy machinery** — the old live trial engine: harness, container dispatch, judging and the `ac/` trial commands. Ported to OTC; retired on 2026-11-30 (archived at tag `legacy-prod014-archive`).
+- **retired** — the 7 machinery rows below: `harness.mts`, `container-run.sh`, `Containerfile`, `ac/README.md`, `ac/run.mts`, `ac/evidence-guard.mts`, `ac/judge-launcher.sh`. Archived at the tag, absent from the working tree.
 
 ## Counts
 
-- fixture data: 39
-- historical material: 76
-- legacy machinery: 32
-- total: 147
+- fixture data: 39 (retained)
+- historical material: 76 (retained) + 25 reclassified from machinery (the analysis engine) = 101
+- legacy machinery: 32 (7 retired; 25 retained as historical support)
+- total: 147 (retained after retirement: 140)
 
 ## Files
 
@@ -187,14 +199,16 @@ evaluation bundle move with them.
 **No compatibility bridge remains.** OTC 287e30a removed its migrated
 `harness/run.ts` and no installed OTC source reaches
 `tests/fixtures/placement-harness/harness.mts`; the consumer contract test
-asserts the installed artifact contains no such reference. `harness.mts` is
-therefore legacy machinery, retained for the historical E01–E18 reproduction
-and `npm run test:legacy`, not because OTC consumes it.
+asserts the installed artifact contains no such reference. `harness.mts` was
+therefore legacy machinery, retained only for the historical E01–E18
+reproduction and `npm run test:legacy`; both were retired on 2026-11-30.
 
-**Legacy machinery** is the old live engine — generation, container dispatch,
-judging, analysis and its harness. It is not invoked by `npm test`, the defined
-gate, the placement command or the placement skill. Only
-`npm run test:legacy` exercises it. Fresh campaigns use OTC. Removal: after
-the remaining legacy route is retired; the OTC equivalents have passed offline
-semantic parity on the recorded evidence (parity record retained), and OTC now
-owns primary-check execution, the blind judge, recovery and fresh dispatch.
+**Legacy machinery** was the old live trial engine — the harness, container
+dispatch, `ac/` trial commands and judging. It was never invoked by `npm test`,
+the defined gate, the placement command or the placement skill; only
+`npm run test:legacy` exercised it. The trial runner was retired on 2026-11-30
+and archived at tag `legacy-prod014-archive`; the analysis engine it shared with
+the frozen campaign's read-only `status.mts` remains as historical support. The
+OTC equivalents passed offline semantic parity on the recorded evidence (parity
+record retained), and OTC owns primary-check execution, the blind judge,
+recovery and fresh dispatch.

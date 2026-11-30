@@ -17,11 +17,13 @@ checkers.
 - The reusable lifecycle, sandbox adapters, evidence boundary and evaluators
   belong to `@markstanden/opencode-test-container` (`otc`). New campaigns and
   recorded-evidence analysis use OTC (`otc replay`).
-- `tests/fixtures/placement-harness/` and `tests/fixtures/analysis/` are the
-  frozen legacy route, never the active path for a fresh campaign. Every
-  retained file, its classification and its removal condition:
-  [legacy-inventory.md](legacy-inventory.md). The engine tests live behind
-  `npm run test:legacy`; `npm test` is product-only.
+- `tests/fixtures/placement-harness/` and `tests/fixtures/analysis/` hold the
+  frozen legacy route. Its trial machinery and engine tests were retired on
+  2026-11-30 and archived at tag `legacy-prod014-archive`; the analysis engine
+  and the campaign's read-only `status.mts` remain as historical support.
+  Historical material and product fixture data are retained; the classification
+  and removal ledger is [legacy-inventory.md](legacy-inventory.md). `npm test`
+  is product-only.
 
 ## Pinned OTC dependency
 

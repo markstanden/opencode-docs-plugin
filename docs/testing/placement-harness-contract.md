@@ -6,6 +6,11 @@ Summary: The operating contract for the behavioural placement harness — subcom
 
 # Placement harness contract
 
+> **Retired 2026-11-30.** The harness this contract describes was removed from
+> the working tree and archived at tag `legacy-prod014-archive`. This document
+> is the historical operating contract; reproduce a past result from that tag,
+> never from the working tree. Fresh evaluation uses OTC.
+
 `tests/fixtures/placement-cases.json` holds eighteen cases (E01–E18): each
 has a claim, evidence, the available destinations, an expected scope or
 action, acceptable rationale, and tempting wrong answers. The guidance text
