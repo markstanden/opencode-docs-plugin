@@ -1150,6 +1150,7 @@ describe("nested lake roots", () => {
         assert.equal(text.match(/outer-only\.md/g)?.length, 1);
     });
 
+    // Why not use property here: the rows are the four documented lake scopes, not a generated range.
     for (const outerClass of ["repo", "machine", "global", "wiki"] as const) {
         it(`skips the nested root when the outer lake is ${outerClass}`, async () => {
             // Arrange
