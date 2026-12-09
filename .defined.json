@@ -1,5 +1,5 @@
 {
-    "version": "e2631b209cb3",
+    "version": "221aaddc4ee6",
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "eslint": { "cognitiveComplexityMax": 17 },
     "coverage": {
