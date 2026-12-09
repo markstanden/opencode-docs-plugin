@@ -1,10 +1,16 @@
 {
-    "version": "609b5367bf8c",
+    "version": "e2631b209cb3",
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
+    "eslint": { "cognitiveComplexityMax": 17 },
     "coverage": {
         "node": {
             "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts'",
             "minimums": {
+                "line": 95,
+                "branch": 90,
+                "function": 95
+            },
+            "fileMinimums": {
                 "line": 95,
                 "branch": 90,
                 "function": 95
