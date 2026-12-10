@@ -513,6 +513,27 @@ describe("setup", () => {
         assert.equal(content.match(/`docs search`/g)?.length, 1);
     });
 
+    it("does not nudge an errored call through the tool hook", async () => {
+        // Arrange
+        const added = await setup(tempDir());
+        const hook = added.toolHooks["execute.after"] as (
+            event: never,
+        ) => unknown;
+        const event = {
+            tool: "grep",
+            status: "error",
+            sessionID: "ses_error",
+            input: {},
+            result: { content: "No matches found" },
+        };
+
+        // Act
+        await hook(event as never);
+
+        // Assert
+        assert.equal(event.result.content, "No matches found");
+    });
+
     it("stays quiet once the session has used the docs tool", async () => {
         // Arrange
         const added = await setup(tempDir());
