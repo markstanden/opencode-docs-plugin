@@ -330,6 +330,25 @@ export interface BodyScan {
     readonly spans: string[];
 }
 
+/** The trimmed H2/H3 heading text on one line, or null when it is not one. */
+function headingText(line: string): string | null {
+    const heading = /^(#{2,3})\s+/.exec(line);
+    if (heading === null) {
+        return null;
+    }
+    const text = stripTrailingHashes(
+        line.slice(heading[0].length).replaceAll("`", ""),
+    ).trim();
+    return text === "" ? null : text;
+}
+
+/** The non-empty inline code spans on one line, trimmed. */
+function spanTexts(line: string): string[] {
+    return [...line.matchAll(/`([^`]+)`/g)]
+        .map((span) => (span[1] ?? "").trim())
+        .filter((text) => text !== "");
+}
+
 /**
  * One fence-aware walk of a doc body, yielding the H2/H3 heading texts and the
  * inline `` `code` `` span texts — the one scanner behind search indexing
@@ -342,21 +361,11 @@ export function scanBody(body: string): BodyScan {
     const headings: string[] = [];
     const spans: string[] = [];
     for (const line of outsideFenceLines(body)) {
-        const heading = /^(#{2,3})\s+/.exec(line);
+        const heading = headingText(line);
         if (heading !== null) {
-            const text = stripTrailingHashes(
-                line.slice(heading[0].length).replaceAll("`", ""),
-            ).trim();
-            if (text !== "") {
-                headings.push(text);
-            }
+            headings.push(heading);
         }
-        for (const span of line.matchAll(/`([^`]+)`/g)) {
-            const text = (span[1] ?? "").trim();
-            if (text !== "") {
-                spans.push(text);
-            }
-        }
+        spans.push(...spanTexts(line));
     }
     return { headings, spans };
 }
@@ -376,20 +385,35 @@ export function identifiersOf(body: string): string[] {
     return [...new Set([...headings, ...spans])];
 }
 
+/** Whether `index` opens an inline link rather than an image. */
+export function isInlineLinkStart(text: string, index: number): boolean {
+    return text[index] === "[" && text[index - 1] !== "!";
+}
+
+/** The `](` and `)` bounds of the inline link at `start`, or null. */
+function inlineLinkBounds(
+    text: string,
+    start: number,
+): { close: number; end: number } | null {
+    const close = text.indexOf("](", start + 1);
+    if (close === -1) {
+        return null;
+    }
+    const end = text.indexOf(")", close + 2);
+    return end === -1 ? null : { close, end };
+}
+
 /** The text inside inline links, dropping the URL; manual scan keeps it linear. */
 export function stripInlineLinks(text: string): string {
     let result = "";
     let index = 0;
     while (index < text.length) {
-        if (text[index] === "[" && text[index - 1] !== "!") {
-            const close = text.indexOf("](", index + 1);
-            if (close !== -1) {
-                const end = text.indexOf(")", close + 2);
-                if (end !== -1) {
-                    result += text.slice(index + 1, close);
-                    index = end + 1;
-                    continue;
-                }
+        if (isInlineLinkStart(text, index)) {
+            const bounds = inlineLinkBounds(text, index);
+            if (bounds !== null) {
+                result += text.slice(index + 1, bounds.close);
+                index = bounds.end + 1;
+                continue;
             }
         }
         result += text[index];

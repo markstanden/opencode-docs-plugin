@@ -1,7 +1,6 @@
 {
-    "version": "221aaddc4ee6",
+    "version": "f10031a5f817",
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
-    "eslint": { "cognitiveComplexityMax": 17 },
     "coverage": {
         "node": {
             "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts'",
@@ -25,6 +24,15 @@
                     {
                         "name": "typecheck",
                         "command": "tsc --noEmit"
+                    }
+                ]
+            },
+            {
+                "dir": "evaluations",
+                "checks": [
+                    {
+                        "name": "test",
+                        "command": "node --test 'tests/*.test.ts'"
                     }
                 ]
             }

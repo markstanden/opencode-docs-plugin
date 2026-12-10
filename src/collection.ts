@@ -151,6 +151,11 @@ export function uncollectedSegment(
     return null;
 }
 
+/** A root-relative path with POSIX separators, as the lake reports it. */
+function posixPath(root: string, path: string): string {
+    return relative(root, path).split(sep).join("/");
+}
+
 /**
  * Whether a directory is outside the lake's collection rules.
  * @param item The directory entry.
@@ -171,12 +176,44 @@ export function skipDirectory(
     if (nested.some((other) => isUnder(path, other))) {
         return true;
     }
+    return uncollectedSegment(posixPath(root, path), profile) !== null;
+}
+
+/** Whether a walk entry is a collectable Markdown file under the profile. */
+function isCollectableDoc(
+    item: Dirent,
+    root: string,
+    path: string,
+    profile: LakeProfile,
+): boolean {
     return (
-        uncollectedSegment(
-            relative(root, path).split(sep).join("/"),
-            profile,
-        ) !== null
+        item.isFile() &&
+        !item.isSymbolicLink() &&
+        item.name.endsWith(".md") &&
+        uncollectedSegment(posixPath(root, path), profile) === null
     );
+}
+
+/** Walk one lake directory, appending its collectable Markdown paths. */
+function walkDocs(
+    directory: string,
+    root: string,
+    profile: LakeProfile,
+    nested: readonly string[],
+    paths: string[],
+): void {
+    for (const item of readDirectory(directory)) {
+        const path = join(directory, item.name);
+        if (item.isDirectory()) {
+            if (!skipDirectory(item, directory, root, profile, nested)) {
+                walkDocs(path, root, profile, nested, paths);
+            }
+            continue;
+        }
+        if (isCollectableDoc(item, root, path, profile)) {
+            paths.push(posixPath(root, path));
+        }
+    }
 }
 
 /**
@@ -218,31 +255,8 @@ export function collectDocPaths(
         (other) => other !== root && isUnder(other, root),
     );
     const paths: string[] = [];
-    const walk = (directory: string): void => {
-        for (const item of readDirectory(directory)) {
-            const path = join(directory, item.name);
-            if (item.isDirectory()) {
-                if (!skipDirectory(item, directory, root, profile, nested)) {
-                    walk(path);
-                }
-                continue;
-            }
-            if (
-                !item.isFile() ||
-                item.isSymbolicLink() ||
-                !item.name.endsWith(".md") ||
-                uncollectedSegment(
-                    relative(root, path).split(sep).join("/"),
-                    profile,
-                ) !== null
-            ) {
-                continue;
-            }
-            paths.push(relative(root, path).split(sep).join("/"));
-        }
-    };
     if (existsSync(root)) {
-        walk(root);
+        walkDocs(root, root, profile, nested, paths);
     }
     return paths.sort(compareText);
 }
@@ -428,30 +442,43 @@ export function gitReadmePaths(location: string): string[] | undefined {
         .filter((path) => path !== "" && isReadme(path.split("/").pop() ?? ""));
 }
 
+/** Whether a README walk skips this directory name. */
+function isExcludedReadmeDirectory(name: string): boolean {
+    return (
+        name.startsWith(".") ||
+        (README_EXCLUDED_DIRS as readonly string[]).includes(name)
+    );
+}
+
+/** Whether a directory entry is a README file, never a link or a special. */
+function isReadmeEntry(item: Dirent): boolean {
+    return item.isFile() && isReadme(item.name);
+}
+
+/** Walk one directory, appending its README paths under `location`. */
+function walkReadmes(
+    directory: string,
+    location: string,
+    paths: string[],
+): void {
+    for (const item of readDirectory(directory)) {
+        const path = join(directory, item.name);
+        if (item.isDirectory()) {
+            if (!isExcludedReadmeDirectory(item.name)) {
+                walkReadmes(path, location, paths);
+            }
+            continue;
+        }
+        if (isReadmeEntry(item)) {
+            paths.push(relative(location, path));
+        }
+    }
+}
+
 /** README paths from a directory walk, for a location outside a work tree. */
 export function walkedReadmePaths(location: string): string[] {
     const paths: string[] = [];
-    const excluded = README_EXCLUDED_DIRS as readonly string[];
-    const walk = (directory: string): void => {
-        let entries: Dirent[];
-        try {
-            entries = readdirSync(directory, { withFileTypes: true });
-        } catch {
-            return;
-        }
-        for (const item of entries) {
-            const path = join(directory, item.name);
-            if (item.isDirectory()) {
-                if (item.name.startsWith(".") || excluded.includes(item.name)) {
-                    continue;
-                }
-                walk(path);
-            } else if (item.isFile() && isReadme(item.name)) {
-                paths.push(relative(location, path));
-            }
-        }
-    };
-    walk(location);
+    walkReadmes(location, location, paths);
     return paths;
 }
 

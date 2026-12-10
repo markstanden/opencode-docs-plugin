@@ -2412,6 +2412,34 @@ describe("summary and target edges", () => {
         assert.equal(summary, "See the guide.");
     });
 
+    it("keeps a stray bracket that never opens a link", () => {
+        // Arrange – a bracket with no `](` is prose, not an unterminated link.
+        const body = "# Page\n\nSee [the bracket without a link\n";
+
+        // Act / Assert
+        assert.equal(summaryOf(body), "See [the bracket without a link");
+    });
+
+    it("ignores a local non-Markdown link target", () => {
+        // Arrange – only relative `.md` targets are checked for existence.
+        const seen: string[] = [];
+        const exists = (path: string): boolean => {
+            seen.push(path);
+            return false;
+        };
+
+        // Act
+        const findings = linkFindings(
+            "a.md",
+            "# A\n\n### Facts\n\n- [x](page.html)\n- [y](b.md)\n",
+            exists,
+        );
+
+        // Assert
+        assert.deepEqual(seen, ["b.md"]);
+        assert.equal(findings.length, 1);
+    });
+
     it("gathers inline and reference link targets outside fences", () => {
         // Arrange
         const body =
@@ -2512,15 +2540,12 @@ describe("dates and collection edges", () => {
 
     it("treats a non-text tool result as a search miss", () => {
         // Act
-        const line = missNudgeFor(
-            {
-                tool: "grep",
-                status: "completed",
-                content: { unexpected: true },
-                input: {},
-            },
-            false,
-        );
+        const line = missNudgeFor({
+            tool: "grep",
+            status: "completed",
+            content: { unexpected: true },
+            input: {},
+        });
 
         // Assert
         assert.match(String(line), /knowledge lakes/);
