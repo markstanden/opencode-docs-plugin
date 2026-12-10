@@ -3,8 +3,7 @@
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
-            "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts' 'evaluations/tests/*.test.ts'",
-            "satisfies": { "package": "evaluations", "check": "test" },
+            "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts'",
             "minimums": {
                 "line": 95,
                 "branch": 90,
