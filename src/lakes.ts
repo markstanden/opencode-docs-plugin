@@ -138,18 +138,13 @@ export interface NudgeCall {
 
 /**
  * The nudge line for a tool call, or null when the call deserves none: not a
- * watched tool, an errored call, a genuine hit, or a session that has already
- * been nudged (or already used the lake).
+ * watched tool, an errored call, or a genuine hit. Once-per-session state is
+ * the caller's decision, so this judge stays a pure function of the call.
  * @param call The tool call to judge.
- * @param alreadyNudged Whether the session was nudged — or used the docs
- * tool — already.
  * @returns The line to append, or null.
  */
-export function missNudgeFor(
-    call: NudgeCall,
-    alreadyNudged: boolean,
-): string | null {
-    if (alreadyNudged || call.status !== "completed") {
+export function missNudgeFor(call: NudgeCall): string | null {
+    if (call.status !== "completed") {
         return null;
     }
     if (!(NUDGED_TOOLS as readonly string[]).includes(call.tool)) {
@@ -293,6 +288,24 @@ export function escapesRoot(root: string, path: string): boolean {
     );
 }
 
+/** One path component's containment verdict for {@link safeLakeTarget}. */
+function componentVerdict(
+    current: string,
+    target: string,
+): "ok" | "unsafe" | "missing" {
+    try {
+        const stats = lstatSync(current);
+        const blocked =
+            stats.isSymbolicLink() ||
+            (current !== target && !stats.isDirectory());
+        return blocked ? "unsafe" : "ok";
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === "ENOENT"
+            ? "missing"
+            : "unsafe";
+    }
+}
+
 /**
  * Resolve a root-relative path to an absolute target, refusing an escape and
  * any symlink in the path. Missing trailing segments are allowed, so a write
@@ -314,18 +327,12 @@ export function safeLakeTarget(root: string, path: string): string | null {
     let current = root;
     for (const segment of relative(root, target).split(sep)) {
         current = join(current, segment);
-        try {
-            const stats = lstatSync(current);
-            if (
-                stats.isSymbolicLink() ||
-                (current !== target && !stats.isDirectory())
-            ) {
-                return null;
-            }
-        } catch (error) {
-            return (error as NodeJS.ErrnoException).code === "ENOENT"
-                ? target
-                : null;
+        const verdict = componentVerdict(current, target);
+        if (verdict === "unsafe") {
+            return null;
+        }
+        if (verdict === "missing") {
+            return target;
         }
     }
     return target;
@@ -872,25 +879,16 @@ export function publishTarget(
     };
     try {
         onStage("locked");
-        if (options.mode === "create") {
-            publishCreate(
-                target,
-                contents,
-                ledger,
-                seams.writeFull ?? writeFullBytes,
-                onStage,
-            );
-        } else {
-            const refusal = publishReplace(
-                target,
-                contents,
-                ledger,
-                options,
-                seams,
-            );
-            if (refusal !== null) {
-                return { reason: refusal };
-            }
+        const refusal = publishByMode(
+            target,
+            contents,
+            options,
+            ledger,
+            seams,
+            onStage,
+        );
+        if (refusal !== null) {
+            return { reason: refusal };
         }
         return { revision: revisionOf(contents) };
     } catch (error) {
@@ -900,15 +898,47 @@ export function publishTarget(
         }
         throw error;
     } finally {
-        if (ledger.owned !== null) {
-            try {
-                unlinkSync(ledger.owned.path);
-            } catch {
-                // Owned temp may already be gone with its rename.
-            }
-        }
-        lock.release();
+        releasePublication(ledger, lock);
     }
+}
+
+/** Publish through the mode's protocol; the refusal reason, or null. */
+function publishByMode(
+    target: string,
+    contents: string,
+    options: {
+        mode: AddMode;
+        expectedRevision?: string | undefined;
+        label: string;
+        seams?: PublicationSeams;
+    },
+    ledger: PublicationLedger,
+    seams: PublicationSeams,
+    onStage: (stage: PublicationStage) => void,
+): string | null {
+    if (options.mode === "create") {
+        publishCreate(
+            target,
+            contents,
+            ledger,
+            seams.writeFull ?? writeFullBytes,
+            onStage,
+        );
+        return null;
+    }
+    return publishReplace(target, contents, ledger, options, seams);
+}
+
+/** Unlink the temp this operation still owns, then release the target lock. */
+function releasePublication(ledger: PublicationLedger, lock: TargetLock): void {
+    if (ledger.owned !== null) {
+        try {
+            unlinkSync(ledger.owned.path);
+        } catch {
+            // Owned temp may already be gone with its rename.
+        }
+    }
+    lock.release();
 }
 
 /**
@@ -1079,6 +1109,51 @@ export function createLake(
 }
 
 /**
+ * The skip roots for one lake: every other lake's real root nested beneath
+ * `own`, re-anchored under this lake's configured root.
+ */
+function nestedSkipPaths(
+    spec: LakeSpec,
+    specs: readonly LakeSpec[],
+    realRoots: readonly string[],
+    index: number,
+    own: string,
+): string[] {
+    return specs.flatMap((other, otherIndex) => {
+        if (otherIndex === index) {
+            return [];
+        }
+        const otherRoot = realRoots[otherIndex] ?? other.root;
+        return otherRoot !== own && isUnder(otherRoot, own)
+            ? [join(spec.root, relative(own, otherRoot))]
+            : [];
+    });
+}
+
+/** Every other lake as a containment alias for the lake at `index`. */
+function containmentOf(
+    specs: readonly LakeSpec[],
+    realRoots: readonly string[],
+    index: number,
+): Containment[] {
+    return specs.flatMap((other, otherIndex) => {
+        if (otherIndex === index) {
+            return [];
+        }
+        return [
+            {
+                lake: {
+                    name: other.name,
+                    root: other.root,
+                    writable: other.writable,
+                },
+                realRoot: realRoots[otherIndex] ?? other.root,
+            },
+        ];
+    });
+}
+
+/**
  * Build every configured lake, each aware of the others so a nested root is
  * collected once and never published through an outer alias. Nesting is
  * decided on real paths, so a symlinked root cannot defeat containment: the
@@ -1097,34 +1172,9 @@ export function createLakes(
     const realRoots = specs.map((spec) => realPathOf(spec.root));
     return specs.map((spec, index) => {
         const own = realRoots[index] ?? spec.root;
-        const skip = specs.flatMap((other, otherIndex) => {
-            if (otherIndex === index) {
-                return [];
-            }
-            const otherRoot = realRoots[otherIndex] ?? other.root;
-            return otherRoot !== own && isUnder(otherRoot, own)
-                ? [join(spec.root, relative(own, otherRoot))]
-                : [];
-        });
-        const containment: Containment[] = specs.flatMap(
-            (other, otherIndex) => {
-                if (otherIndex === index) {
-                    return [];
-                }
-                return [
-                    {
-                        lake: {
-                            name: other.name,
-                            root: other.root,
-                            writable: other.writable,
-                        },
-                        realRoot: realRoots[otherIndex] ?? other.root,
-                    },
-                ];
-            },
-        );
+        const containment = containmentOf(specs, realRoots, index);
         return createLake(spec, {
-            skip,
+            skip: nestedSkipPaths(spec, specs, realRoots, index, own),
             ...(containment.length > 0 ? { containment } : {}),
             ...(options.seams !== undefined ? { seams: options.seams } : {}),
         });
@@ -1199,21 +1249,14 @@ export function resolveLakesFilePath(
 }
 
 /**
- * Read a lakes JSON file. A base file is required; the repo file is optional.
+ * Read a lakes JSON file. A missing file is empty here; whether that is an
+ * error is the caller's policy.
  * @param path Absolute file path.
  * @param label Human-readable source name, for errors.
- * @param required Whether a missing file is an error.
  * @returns The raw lake entries.
  */
-export function readLakesJson(
-    path: string,
-    label: string,
-    required: boolean,
-): unknown[] {
+export function readLakesJson(path: string, label: string): unknown[] {
     if (!existsSync(path)) {
-        if (required) {
-            throw new Error(`docs plugin ${label} not found: ${path}.`);
-        }
         return [];
     }
     let parsed: unknown;
@@ -1272,8 +1315,11 @@ export function asLakeEntry(raw: unknown): RawLake {
     return raw as RawLake;
 }
 
+/** Where a lake declaration came from: the repo file or a base source. */
+type LakeOrigin = "repo" | "base";
+
 /** Validate the lake class and the repo-file restriction. */
-export function lakeClassOf(entry: RawLake, fromRepoFile: boolean): LakeClass {
+export function lakeClassOf(entry: RawLake, origin: LakeOrigin): LakeClass {
     const given = entry.class ?? "repo";
     if (
         typeof given !== "string" ||
@@ -1285,7 +1331,7 @@ export function lakeClassOf(entry: RawLake, fromRepoFile: boolean): LakeClass {
         );
     }
     const lakeClass = given as LakeClass;
-    if (fromRepoFile && lakeClass !== "repo") {
+    if (origin === "repo" && lakeClass !== "repo") {
         throw new Error(
             `docs plugin repo lake file may only declare "repo" lakes; ` +
                 `got ${JSON.stringify(lakeClass)}.`,
@@ -1299,7 +1345,7 @@ export function lakeRootOf(
     entry: RawLake,
     lakeClass: LakeClass,
     location: string,
-    fromRepoFile: boolean,
+    origin: LakeOrigin,
 ): string {
     const blank =
         entry.root === undefined ||
@@ -1320,7 +1366,7 @@ export function lakeRootOf(
         );
     }
     const root = resolveRoot(entry.root, location);
-    if (fromRepoFile && !isUnder(realPathOf(root), realPathOf(location))) {
+    if (origin === "repo" && !isUnder(realPathOf(root), realPathOf(location))) {
         throw new Error(
             `docs plugin repo lake root must stay inside the location: ${root}.`,
         );
@@ -1403,21 +1449,37 @@ export function lakeDescriptionOf(
 }
 
 /**
+ * An object carrying one field only when its value is defined, so a result
+ * route can spread an optional member without restating the guard.
+ * @param name The field name.
+ * @param value The field value, possibly undefined.
+ * @returns `{ [name]: value }`, or an empty object when the value is absent.
+ */
+function optionalField<Name extends string, Value>(
+    name: Name,
+    value: Value | undefined,
+): { [Key in Name]?: Value } {
+    return (value === undefined ? {} : { [name]: value }) as {
+        [Key in Name]?: Value;
+    };
+}
+
+/**
  * Validate one raw lake declaration and resolve its defaults.
  * @param raw The raw entry from a config file or inline option.
  * @param location The project directory the plugin loaded in.
- * @param fromRepoFile Whether the entry came from the repo-local file, which
- * may only add repo lakes rooted inside the location.
+ * @param origin Where the declaration came from; `repo` may only add repo
+ * lakes rooted inside the location.
  * @returns The resolved lake spec.
  */
 export function lakeSpecFrom(
     raw: unknown,
     location: string,
-    fromRepoFile: boolean,
+    origin: LakeOrigin,
 ): LakeSpec {
     const entry = asLakeEntry(raw);
-    const lakeClass = lakeClassOf(entry, fromRepoFile);
-    const root = lakeRootOf(entry, lakeClass, location, fromRepoFile);
+    const lakeClass = lakeClassOf(entry, origin);
+    const root = lakeRootOf(entry, lakeClass, location, origin);
     const name = lakeNameOf(entry, root, lakeClass);
     const description = lakeDescriptionOf(entry, name);
     return {
@@ -1426,7 +1488,7 @@ export function lakeSpecFrom(
         root,
         profile: lakeClass === "wiki" ? "wiki" : "knowledge",
         writable: lakeWritableOf(entry, lakeClass, name),
-        ...(description !== undefined ? { description } : {}),
+        ...optionalField("description", description),
     };
 }
 
@@ -1462,11 +1524,14 @@ export function assertLakesOptions(options: DocsPluginOptions): void {
 export function specsFromFile(
     path: string,
     location: string,
-    fromRepoFile: boolean,
+    origin: LakeOrigin,
 ): LakeSpec[] {
-    const label = fromRepoFile ? "repo lake file" : "lakesFile";
-    return readLakesJson(path, label, !fromRepoFile).map((raw) =>
-        lakeSpecFrom(raw, location, fromRepoFile),
+    const label = origin === "repo" ? "repo lake file" : "lakesFile";
+    if (origin === "base" && !existsSync(path)) {
+        throw new Error(`docs plugin ${label} not found: ${path}.`);
+    }
+    return readLakesJson(path, label).map((raw) =>
+        lakeSpecFrom(raw, location, origin),
     );
 }
 
@@ -1476,7 +1541,7 @@ export function specsFromInline(
     location: string,
 ): LakeSpec[] {
     return Array.isArray(rawLakes)
-        ? rawLakes.map((raw) => lakeSpecFrom(raw, location, false))
+        ? rawLakes.map((raw) => lakeSpecFrom(raw, location, "base"))
         : [];
 }
 
@@ -1528,8 +1593,8 @@ export function resolveLakes(
     const specs: LakeSpec[] = [
         ...(basePath === undefined
             ? []
-            : specsFromFile(basePath, location, false)),
-        ...specsFromFile(join(location, REPO_LAKES_FILE), location, true),
+            : specsFromFile(basePath, location, "base")),
+        ...specsFromFile(join(location, REPO_LAKES_FILE), location, "repo"),
         ...specsFromInline(options.lakes, location),
     ];
     if (options.root !== undefined) {
@@ -1542,7 +1607,7 @@ export function resolveLakes(
                     description: options.description,
                 },
                 location,
-                false,
+                "base",
             ),
         );
     }
@@ -1551,7 +1616,7 @@ export function resolveLakes(
             lakeSpecFrom(
                 { class: "repo", root: join(location, "docs") },
                 location,
-                false,
+                "base",
             ),
         );
     }
@@ -2037,23 +2102,22 @@ export function guardedPublish(
 }
 
 /**
- * The one-line success report: the qualified target, the outcome, and an
- * override note when a near-twin was crossed deliberately.
+ * The one-line success report: the qualified target and the outcome.
  * @param outcome The prepared write.
  * @param outcome.mode The mutation mode the write follows.
  * @param label The qualified target label.
- * @param overridden Whether a near-twin override was used.
  * @returns The report head.
  */
-export function successHead(
+export function successHead(outcome: { mode: AddMode }, label: string): string {
+    return `${label} — ${outcome.mode === "replace" ? "replaced" : "created"}.`;
+}
+
+/** The success report when a near-twin was crossed deliberately. */
+function overriddenSuccessHead(
     outcome: { mode: AddMode },
     label: string,
-    overridden: boolean,
 ): string {
-    return (
-        `${label} — ${outcome.mode === "replace" ? "replaced" : "created"}.` +
-        (overridden ? " near-twin overridden." : "")
-    );
+    return `${successHead(outcome, label)} near-twin overridden.`;
 }
 
 /**
@@ -2074,7 +2138,7 @@ export function successMetadata(
         written: true,
         lake: target.name,
         path: outcome.path,
-        ...(revision !== undefined ? { revision } : {}),
+        ...optionalField("revision", revision),
     };
 }
 
@@ -2157,11 +2221,10 @@ export function addDoc(
         return { content: published.reason, written: false };
     }
     const revision = published.revision;
-    const head = successHead(
-        outcome,
-        label,
-        outcome.mode === "create" && overrideGiven(add),
-    );
+    const head =
+        outcome.mode === "create" && overrideGiven(add)
+            ? overriddenSuccessHead(outcome, label)
+            : successHead(outcome, label);
     // The path and outcome are the answer; a list of same-area neighbours was
     // unsolicited context that grew with the area and was picked by collection
     // order, not relevance. Refusals still carry their candidates.
@@ -2170,7 +2233,7 @@ export function addDoc(
     return {
         content:
             `${head}${notes}` +
-            (revision !== undefined ? revisionNote(revision, true) : ""),
+            (revision !== undefined ? revisionNote(revision, "fresh") : ""),
         written: true,
         metadata: successMetadata(target, outcome, revision),
     };
@@ -2297,13 +2360,13 @@ export function readDoc(
     return {
         content:
             `${label} — ${titleOf(guarded.path, body)}\n\n${raw}` +
-            (revision !== undefined ? revisionNote(revision, false) : ""),
+            (revision !== undefined ? revisionNote(revision, "stored") : ""),
         read: label,
         lake: selected.name,
         path: guarded.path,
         // Wiki pages are read-only reference and promise no write-capable
         // revision workflow; knowledge docs carry their content hash.
-        ...(revision !== undefined ? { revision } : {}),
+        ...optionalField("revision", revision),
     };
 }
 
@@ -2319,14 +2382,17 @@ export function readDoc(
  * surfaces forward, so the token rides it. The note sits after an explicit
  * blank separator, never inside the verbatim document body.
  * @param revision The content's SHA-256 revision.
- * @param fresh False for a caller's read; true when a replacement just
+ * @param bytes `stored` for a caller's read; `fresh` when a replacement just
  * published these bytes.
  * @returns The note text with its leading blank-line separator.
  */
-export function revisionNote(revision: string, fresh: boolean): string {
+export function revisionNote(
+    revision: string,
+    bytes: "fresh" | "stored",
+): string {
     return (
         `\n\ndocs: revision ${revision} — ` +
-        (fresh ? "the newly published bytes" : "these bytes") +
+        (bytes === "fresh" ? "the newly published bytes" : "these bytes") +
         "; cite it as expectedRevision when replacing (a stale token refuses)."
     );
 }

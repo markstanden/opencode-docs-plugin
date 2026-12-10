@@ -3184,15 +3184,12 @@ describe("resolveNudge", () => {
 describe("miss nudge", () => {
     it("nudges a grep miss once, echoing the failed pattern", () => {
         // Act
-        const line = missNudgeFor(
-            {
-                tool: "grep",
-                status: "completed",
-                content: "No matches found",
-                input: { pattern: "queue backend" },
-            },
-            false,
-        );
+        const line = missNudgeFor({
+            tool: "grep",
+            status: "completed",
+            content: "No matches found",
+            input: { pattern: "queue backend" },
+        });
 
         // Assert
         assert.match(String(line), /`docs search`/);
@@ -3202,10 +3199,12 @@ describe("miss nudge", () => {
     it("treats an empty result as a miss — rg prints nothing", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                { tool: "grep", status: "completed", content: "", input: {} },
-                false,
-            ) !== null,
+            missNudgeFor({
+                tool: "grep",
+                status: "completed",
+                content: "",
+                input: {},
+            }) !== null,
             true,
         );
     });
@@ -3213,15 +3212,12 @@ describe("miss nudge", () => {
     it("treats whitespace-only content as a miss", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                {
-                    tool: "grep",
-                    status: "completed",
-                    content: "  \n ",
-                    input: {},
-                },
-                false,
-            ) !== null,
+            missNudgeFor({
+                tool: "grep",
+                status: "completed",
+                content: "  \n ",
+                input: {},
+            }) !== null,
             true,
         );
     });
@@ -3229,15 +3225,12 @@ describe("miss nudge", () => {
     it("recognises glob's No files found phrasing", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                {
-                    tool: "glob",
-                    status: "completed",
-                    content: "No files found",
-                    input: { pattern: "x" },
-                },
-                false,
-            ) !== null,
+            missNudgeFor({
+                tool: "glob",
+                status: "completed",
+                content: "No files found",
+                input: { pattern: "x" },
+            }) !== null,
             true,
         );
     });
@@ -3245,15 +3238,12 @@ describe("miss nudge", () => {
     it("reads a content-parts array through its text parts", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                {
-                    tool: "grep",
-                    status: "completed",
-                    content: [{ type: "text", text: "No matches found" }],
-                    input: {},
-                },
-                false,
-            ) !== null,
+            missNudgeFor({
+                tool: "grep",
+                status: "completed",
+                content: [{ type: "text", text: "No matches found" }],
+                input: {},
+            }) !== null,
             true,
         );
     });
@@ -3261,15 +3251,12 @@ describe("miss nudge", () => {
     it("does not nudge a genuine hit", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                {
-                    tool: "grep",
-                    status: "completed",
-                    content: "Found 3 matches",
-                    input: {},
-                },
-                false,
-            ),
+            missNudgeFor({
+                tool: "grep",
+                status: "completed",
+                content: "Found 3 matches",
+                input: {},
+            }),
             null,
         );
     });
@@ -3277,15 +3264,12 @@ describe("miss nudge", () => {
     it("does not nudge an errored call", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                {
-                    tool: "grep",
-                    status: "error",
-                    content: "",
-                    input: {},
-                },
-                false,
-            ),
+            missNudgeFor({
+                tool: "grep",
+                status: "error",
+                content: "",
+                input: {},
+            }),
             null,
         );
     });
@@ -3293,31 +3277,12 @@ describe("miss nudge", () => {
     it("does not nudge tools outside the watched pair", () => {
         // Act & Assert
         assert.equal(
-            missNudgeFor(
-                {
-                    tool: "read",
-                    status: "completed",
-                    content: "",
-                    input: {},
-                },
-                false,
-            ),
-            null,
-        );
-    });
-
-    it("stays quiet for a session that was already nudged", () => {
-        // Act & Assert
-        assert.equal(
-            missNudgeFor(
-                {
-                    tool: "grep",
-                    status: "completed",
-                    content: "No matches found",
-                    input: {},
-                },
-                true,
-            ),
+            missNudgeFor({
+                tool: "read",
+                status: "completed",
+                content: "",
+                input: {},
+            }),
             null,
         );
     });
@@ -3331,15 +3296,12 @@ describe("miss nudge", () => {
         assert.doesNotMatch(line, /docs search/);
         assert.match(
             String(
-                missNudgeFor(
-                    {
-                        tool: "grep",
-                        status: "completed",
-                        content: "No matches found",
-                        input: { pattern: 42 },
-                    },
-                    false,
-                ),
+                missNudgeFor({
+                    tool: "grep",
+                    status: "completed",
+                    content: "No matches found",
+                    input: { pattern: 42 },
+                }),
             ),
             /may already be answered/,
         );

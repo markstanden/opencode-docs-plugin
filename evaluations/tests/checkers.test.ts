@@ -4,6 +4,8 @@
  * runs the same contract locally against temp trees, so a checker that would
  * silently pass (or fail) a campaign is caught here without Podman or a model.
  */
+// Why use test-discovery-parity here: the development-only OTC bundle has its
+// own pinned suite and dependency, separate from the product's tests.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

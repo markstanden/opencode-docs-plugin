@@ -10,6 +10,8 @@
  * No model call, no Podman and no container: the plan is inspected, and replay
  * reads committed evidence only.
  */
+// Why use test-discovery-parity here: the development-only OTC bundle has its
+// own pinned suite and dependency, separate from the product's tests.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

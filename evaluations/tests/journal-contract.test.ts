@@ -15,6 +15,8 @@
  * - the runtime discards an undeclared nested `add.lake` before `execute`, so
  *   only a declared top-level selector may corroborate the destination.
  */
+// Why use test-discovery-parity here: the development-only OTC bundle has its
+// own pinned suite and dependency, separate from the product's tests.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

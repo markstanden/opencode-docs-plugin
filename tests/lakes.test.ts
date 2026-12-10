@@ -2512,15 +2512,12 @@ describe("dates and collection edges", () => {
 
     it("treats a non-text tool result as a search miss", () => {
         // Act
-        const line = missNudgeFor(
-            {
-                tool: "grep",
-                status: "completed",
-                content: { unexpected: true },
-                input: {},
-            },
-            false,
-        );
+        const line = missNudgeFor({
+            tool: "grep",
+            status: "completed",
+            content: { unexpected: true },
+            input: {},
+        });
 
         // Assert
         assert.match(String(line), /knowledge lakes/);

@@ -2,6 +2,7 @@ import {
     FRONT_MATTER_FIELDS,
     REVISION_PATTERN,
     h1Of,
+    isInlineLinkStart,
     parseFrontMatter,
     outsideFenceLines,
     scanBody,
@@ -642,6 +643,22 @@ export function nearTwinPairs(
 }
 
 /**
+ * The stack after one relative link segment, or null when `..` escapes it.
+ */
+function resolveSegment(
+    stack: readonly string[],
+    segment: string,
+): string[] | null {
+    if (segment === "" || segment === ".") {
+        return [...stack];
+    }
+    if (segment === "..") {
+        return stack.length === 0 ? null : stack.slice(0, -1);
+    }
+    return [...stack, segment];
+}
+
+/**
  * Resolve a relative Markdown link target against the linking doc's folder.
  * @param from The linking doc's root-relative path.
  * @param target The link target, anchors/query already stripped.
@@ -649,19 +666,13 @@ export function nearTwinPairs(
  */
 export function resolveLink(from: string, target: string): string | null {
     const base = from.includes("/") ? from.slice(0, from.lastIndexOf("/")) : "";
-    const stack = base === "" ? [] : base.split("/");
+    let stack = base === "" ? [] : base.split("/");
     for (const segment of target.split("/")) {
-        if (segment === "" || segment === ".") {
-            continue;
+        const next = resolveSegment(stack, segment);
+        if (next === null) {
+            return null;
         }
-        if (segment === "..") {
-            if (stack.length === 0) {
-                return null;
-            }
-            stack.pop();
-            continue;
-        }
-        stack.push(segment);
+        stack = next;
     }
     return stack.join("/");
 }
@@ -696,22 +707,29 @@ export function inlineLinkAt(line: string, start: number): InlineLink | null {
     return { destination, end };
 }
 
+/** Whether a parsed link destination is worth collecting. */
+function hasDestination(
+    destination: string | undefined,
+): destination is string {
+    return destination !== undefined && destination !== "";
+}
+
 /** Inline `[text](target)` destinations on one line; images are skipped. */
 export function inlineTargets(line: string): string[] {
     const targets: string[] = [];
     let index = 0;
     while (index < line.length) {
-        if (line[index] === "[" && line[index - 1] !== "!") {
-            const link = inlineLinkAt(line, index);
-            if (link !== null) {
-                if (link.destination !== undefined && link.destination !== "") {
-                    targets.push(link.destination);
-                }
-                index = link.end + 1;
-                continue;
-            }
+        const link = isInlineLinkStart(line, index)
+            ? inlineLinkAt(line, index)
+            : null;
+        if (link === null) {
+            index += 1;
+            continue;
         }
-        index += 1;
+        if (hasDestination(link.destination)) {
+            targets.push(link.destination);
+        }
+        index = link.end + 1;
     }
     return targets;
 }
@@ -747,6 +765,30 @@ export function isExternalTarget(target: string): boolean {
     );
 }
 
+/** Decode a percent-encoded target, keeping the raw text when it is invalid. */
+function decodeTarget(target: string): string {
+    try {
+        return decodeURIComponent(target);
+    } catch {
+        return target;
+    }
+}
+
+/**
+ * The resolved lake path for a local Markdown link target, or null when the
+ * target is external, not Markdown, or escapes the lake.
+ */
+function resolvedMarkdownTarget(path: string, target: string): string | null {
+    if (isExternalTarget(target)) {
+        return null;
+    }
+    const clean = target.split("#")[0]?.split("?")[0] ?? "";
+    if (!clean.toLowerCase().endsWith(".md")) {
+        return null;
+    }
+    return resolveLink(path, decodeTarget(clean));
+}
+
 /**
  * The broken-link findings for one doc. Only relative `.md` targets that stay
  * inside the lake are checked; project links, URLs, anchors and images are
@@ -765,20 +807,7 @@ export function linkFindings(
     const findings: string[] = [];
     const seen = new Set<string>();
     for (const target of markdownTargets(body)) {
-        if (isExternalTarget(target)) {
-            continue;
-        }
-        const clean = target.split("#")[0]?.split("?")[0] ?? "";
-        if (!clean.toLowerCase().endsWith(".md")) {
-            continue;
-        }
-        let decoded = clean;
-        try {
-            decoded = decodeURIComponent(clean);
-        } catch {
-            // Keep the raw target when it is not valid percent-encoding.
-        }
-        const resolved = resolveLink(path, decoded);
+        const resolved = resolvedMarkdownTarget(path, target);
         if (resolved === null || seen.has(resolved)) {
             continue;
         }

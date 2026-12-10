@@ -337,6 +337,47 @@ function appendLine(
     return [...content, { type: "text", text: line }];
 }
 
+/** The part of an `execute.after` event the miss nudge reads and mutates. */
+interface MissNudgeEvent {
+    readonly tool: string;
+    readonly sessionID: string;
+    readonly input: unknown;
+    result: Result;
+}
+
+/** The miss nudge for a call, or null when this session has had one. */
+function nudgeLineFor(
+    event: MissNudgeEvent,
+    nudged: Set<string>,
+): string | null {
+    if (nudged.has(event.sessionID)) {
+        return null;
+    }
+    return missNudgeFor({
+        tool: event.tool,
+        status: "completed",
+        content: event.result.content,
+        input: event.input,
+    });
+}
+
+/** Apply the one-time miss nudge to a completed call. */
+function applyMissNudge(event: MissNudgeEvent, nudged: Set<string>): void {
+    if (DOCS_TOOL_NAMES.has(event.tool)) {
+        nudged.add(event.sessionID);
+        return;
+    }
+    const line = nudgeLineFor(event, nudged);
+    if (line === null) {
+        return;
+    }
+    nudged.add(event.sessionID);
+    event.result = {
+        ...event.result,
+        content: appendLine(event.result.content, line),
+    };
+}
+
 export default Plugin.define({
     id: "docs",
     async setup(ctx) {
@@ -405,31 +446,11 @@ export default Plugin.define({
         const nudged = new Set<string>();
         if (nudge) {
             await ctx.tool.hook("execute.after", (event) => {
+                if (event.status !== "completed") {
+                    return;
+                }
                 try {
-                    if (event.status !== "completed") {
-                        return;
-                    }
-                    if (DOCS_TOOL_NAMES.has(event.tool)) {
-                        nudged.add(event.sessionID);
-                        return;
-                    }
-                    const line = missNudgeFor(
-                        {
-                            tool: event.tool,
-                            status: event.status,
-                            content: event.result.content,
-                            input: event.input,
-                        },
-                        nudged.has(event.sessionID),
-                    );
-                    if (line === null) {
-                        return;
-                    }
-                    nudged.add(event.sessionID);
-                    event.result = {
-                        ...event.result,
-                        content: appendLine(event.result.content, line),
-                    };
+                    applyMissNudge(event, nudged);
                 } catch {
                     // Fail-quiet: a nudge must never break the wrapped tool.
                 }
