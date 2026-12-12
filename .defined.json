@@ -1,5 +1,5 @@
 {
-    "version": "a09ed65913af",
+    "version": "da183d0cd7b9",
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
