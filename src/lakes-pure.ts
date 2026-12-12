@@ -480,7 +480,7 @@ export function lakeDescriptionOf(
         return undefined;
     }
     if (typeof entry.description !== "string") {
-        throw new Error(
+        throw new TypeError(
             `docs plugin lake '${name}' description must be a string, ` +
                 `got ${JSON.stringify(entry.description)}.`,
         );
