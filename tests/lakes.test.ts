@@ -38,6 +38,8 @@ import {
     type DocEntry,
     type Lake,
 } from "../src/index.ts";
+import { compareText } from "../src/collection-pure.ts";
+import { legacyLake } from "../src/lakes-pure.ts";
 
 const cleanups: string[] = [];
 
@@ -447,6 +449,99 @@ describe("resolveNonNegativeInt", () => {
             );
         });
     }
+});
+
+describe("legacyLake", () => {
+    it("collects nothing when no collection seam is supplied", () => {
+        // Arrange
+        const lake = legacyLake({});
+
+        // Act
+        const entries = lake.collect();
+
+        // Assert
+        assert.deepEqual(entries, []);
+    });
+
+    it("reads empty text when no read seam is supplied", () => {
+        // Arrange
+        const lake = legacyLake({});
+
+        // Act
+        const contents = lake.read("notes/a.md");
+
+        // Assert
+        assert.equal(contents, "");
+    });
+
+    it("reports a path absent when no exists seam is supplied", () => {
+        // Arrange
+        const lake = legacyLake({});
+
+        // Act
+        const present = lake.exists("notes/a.md");
+
+        // Assert
+        assert.equal(present, false);
+    });
+
+    it("accepts a write when no write seam is supplied", () => {
+        // Arrange
+        const lake = legacyLake({});
+
+        // Act & Assert
+        assert.doesNotThrow(() => lake.write("notes/a.md", "# A\n"));
+    });
+
+    it("exposes the legacy seam notes as an empty list by default", () => {
+        // Arrange
+        const lake = legacyLake({});
+
+        // Act
+        const notes = lake.notes;
+
+        // Assert
+        assert.deepEqual(notes, []);
+    });
+
+    it("skips link checking when the seams supply no exists probe", () => {
+        // Arrange
+        const lake = legacyLake({});
+
+        // Act
+        const linkCheck = lake.linkCheck;
+
+        // Assert
+        assert.equal(linkCheck, false);
+    });
+
+    it("checks links when the seams supply an exists probe", () => {
+        // Arrange
+        const lake = legacyLake({ exists: () => true });
+
+        // Act
+        const linkCheck = lake.linkCheck;
+
+        // Assert
+        assert.equal(linkCheck, true);
+    });
+});
+
+describe("compareText", () => {
+    it("sorts by code unit, so a lower-case letter follows an upper-case one", () => {
+        // Act & Assert
+        assert.ok(compareText("a", "B") > 0);
+    });
+
+    it("is negative when the left string sorts first", () => {
+        // Act & Assert
+        assert.ok(compareText("A", "B") < 0);
+    });
+
+    it("is zero for identical strings", () => {
+        // Act & Assert
+        assert.equal(compareText("same", "same"), 0);
+    });
 });
 
 describe("collectDocPaths", () => {
