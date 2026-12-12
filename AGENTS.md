@@ -73,10 +73,14 @@ the internals split by responsibility:
 
 - `src/metadata.ts` — doc types, front matter, body scanning and entries.
 - `src/ranking.ts` — search terms, scoring, ranking, rendering and help.
+- `src/collection-pure.ts` — the collection grammar: the visibility rule, path
+  containment and ordering, and README recognition.
 - `src/collection.ts` — git dates, doc/README collection and containment.
 - `src/convention.ts` — write preparation, validation, checks and links.
-- `src/lakes.ts` — lake configuration, publication/revisions/locking and the
-  runtime seams.
+- `src/lakes-pure.ts` — the lake grammar: declaration validation, check
+  assembly, publication refusals, message framing and the legacy runtime seams.
+- `src/lakes.ts` — lake configuration I/O, publication/revisions/locking and
+  the runtime seams.
 - `src/journal.ts` — opt-in signed operation-journal instrumentation.
 
 `src/index.ts` re-exports the public names. Keep the public entry point, tool,
