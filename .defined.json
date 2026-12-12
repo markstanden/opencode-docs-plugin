@@ -37,5 +37,16 @@
                 ]
             }
         ]
+    },
+    "purity": {
+        "effects": {
+            "scope": ["src/**"],
+            "allow": {
+                "src/collection.ts": ["fs", "subprocess"],
+                "src/journal.ts": ["env", "fs"],
+                "src/lakes.ts": ["clock", "env", "fs", "process", "subprocess"],
+                "src/index.ts": ["fs"]
+            }
+        }
     }
 }

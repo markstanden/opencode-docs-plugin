@@ -23,7 +23,7 @@ import {
     render,
     termsOf,
 } from "./ranking.ts";
-import { compareText, uncollectedSegment } from "./collection.ts";
+import { compareText, uncollectedSegment } from "./collection-pure.ts";
 
 /**
  * Kebab-case a doc title into a file-name slug: lower-cased word characters,
