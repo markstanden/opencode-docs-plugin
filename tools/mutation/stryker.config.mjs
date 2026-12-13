@@ -52,8 +52,11 @@ export default {
     concurrency: Math.max(1, cpus().length - 2),
     // Audit-comparability pins: a mutant timeout is
     // timeoutFactor * dry-run net time + timeoutMS, so changing either makes
-    // two runs incomparable. Pin them per campaign.
-    timeoutMS: 5000,
+    // two runs incomparable. Pin them per campaign; 10,000 ms matches this
+    // repo's 2026-12-10 baseline. The 5,000 ms estate default is too tight for
+    // this suite: measured 2026-12-13, it converted 324 kills into timeouts and
+    // dropped strict kills 6.2 points while the headline score rose.
+    timeoutMS: 10000,
     timeoutFactor: 0.1,
     // The tap runner's dry run is sequential over every selected file; a wide
     // suite on a loaded host can exceed the 5-minute default.
