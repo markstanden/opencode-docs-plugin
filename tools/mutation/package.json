@@ -1,0 +1,23 @@
+{
+    "name": "opencode-docs-plugin-mutation",
+    "private": true,
+    "version": "0.0.0",
+    "description": "Isolated StrykerJS harness for the opencode-docs-plugin mutation audit. Not part of the published package or the gate.",
+    "type": "module",
+    "engines": {
+        "node": ">=26"
+    },
+    "scripts": {
+        "mutation:dry": "cd ../.. && mkdir -p .mutation-testing && tools/mutation/node_modules/.bin/stryker run tools/mutation/stryker.config.mjs --dryRunOnly",
+        "mutation": "cd ../.. && mkdir -p .mutation-testing && tools/mutation/node_modules/.bin/stryker run tools/mutation/stryker.config.mjs",
+        "mutation:coverage": "cd ../.. && mkdir -p .mutation-testing && npm run test:coverage && cp coverage/lcov.info .mutation-testing/lcov.info",
+        "mutation:summary": "cd ../.. && node tools/mutation/mutation-summary.mts .mutation-testing/report.json .mutation-testing/lcov.info .mutation-testing/summary .mutation-testing/run.log",
+        "mutation:compare": "cd ../.. && node tools/mutation/mutation-compare.mts",
+        "test": "node --test mutation-report.test.mts mutation-cli.test.mts"
+    },
+    "devDependencies": {
+        "@stryker-mutator/core": "10.1.1",
+        "@stryker-mutator/tap-runner": "10.1.1",
+        "typescript": "6.0.3"
+    }
+}
