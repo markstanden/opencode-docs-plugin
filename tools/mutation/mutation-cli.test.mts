@@ -2,6 +2,9 @@
 // and mutation-compare.mts. Both take injected I/O, so no Stryker run or disk is
 // needed.
 // Run: node --test tools/mutation/mutation-cli.test.mts
+// Why use test-discovery-parity here: the mutation audit harness is a deliberately
+// separate tool suite, run by `npm --prefix tools/mutation test`; it ships nowhere
+// and is not part of the product suite.
 
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

@@ -2,6 +2,9 @@
 // comparison the audit's summary and compare commands share. Pure; no Stryker
 // run needed.
 // Run: node --test tools/mutation/mutation-report.test.mts
+// Why use test-discovery-parity here: the mutation audit harness is a deliberately
+// separate tool suite, run by `npm --prefix tools/mutation test`; it ships nowhere
+// and is not part of the product suite.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
