@@ -2,3 +2,5 @@ node_modules/
 coverage/
 *.log
 docs/plans/
+.mutation-testing/
+stryker-output-*.json
