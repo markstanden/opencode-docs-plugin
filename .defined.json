@@ -1,5 +1,5 @@
 {
-    "version": "22056a8b0042",
+    "version": "0aaec0233775",
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
@@ -13,7 +13,9 @@
                 "line": 99,
                 "branch": 91,
                 "function": 96
-            }
+            },
+            "source": ["src/**/*.ts"],
+            "exclude": ["**/*.test.ts"]
         }
     },
     "node": {

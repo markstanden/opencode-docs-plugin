@@ -274,8 +274,120 @@ test("a comparison with no change says so in both lists", () => {
     assert.equal(code, 0);
     assert.equal(
         (written.get("out/compare.md") ?? "").match(/None\./gu)?.length,
-        2,
+        3,
     );
+});
+
+test("the summary reports timeout fan-out and plain NotCovering labels", () => {
+    // Arrange
+    const { io, stdout } = capture();
+    const report = JSON.stringify({
+        files: {
+            "lib/a.mts": {
+                mutants: [
+                    {
+                        status: "Timeout",
+                        mutatorName: "ConditionalExpression",
+                        replacement: "false",
+                        coveredBy: ["1"],
+                        location: { start: { line: 1, column: 1 } },
+                    },
+                    {
+                        status: "Timeout",
+                        mutatorName: "ConditionalExpression",
+                        replacement: "true",
+                        coveredBy: ["1", "2", "3"],
+                        location: { start: { line: 2, column: 1 } },
+                    },
+                ],
+            },
+        },
+        testFiles: {
+            "tests/a.test.ts": { tests: [{ id: "1", name: "a" }] },
+            "tests/b.test.ts": { tests: [{ id: "2", name: "b" }] },
+            "tests/c.test.ts": { tests: [{ id: "3", name: "c" }] },
+            "tests/d.test.ts": { tests: [{ id: "4", name: "d" }] },
+            "tests/e.test.ts": { tests: [{ id: "5", name: "e" }] },
+        },
+    });
+    const { deps, written } = summaryDeps({
+        "report.json": report,
+        "lcov.info": LCOV,
+    });
+
+    // Act
+    const code = runMutationSummary(
+        ["report.json", "lcov.info", "out"],
+        io,
+        deps,
+    );
+
+    // Assert
+    assert.equal(code, 0);
+    const markdown = written.get("out/module-summary.md") ?? "";
+    assert.match(
+        markdown,
+        /Timeout coveredBy fan-out: median \*\*2\*\*, p90 \*\*3\*\*, max 3 \(n=2\)/u,
+    );
+    assert.match(
+        markdown,
+        /Tests covering no mutants \(NotCovering\): \*\*2\*\* — `tests\/d\.test\.ts`, `tests\/e\.test\.ts`/u,
+    );
+    assert.match(
+        stdout(),
+        /notCoveringTests=tests\/d\.test\.ts,tests\/e\.test\.ts/u,
+    );
+});
+
+test("the comparison reads reports and renders Survived to Timeout as conversion", () => {
+    // Arrange
+    const { io, stdout } = capture();
+    const before = JSON.stringify({
+        files: {
+            "lib/a.mts": {
+                mutants: [
+                    {
+                        status: "Survived",
+                        mutatorName: "ConditionalExpression",
+                        replacement: "false",
+                        location: { start: { line: 10, column: 1 } },
+                    },
+                ],
+            },
+        },
+    });
+    const after = JSON.stringify({
+        files: {
+            "lib/a.mts": {
+                mutants: [
+                    {
+                        status: "Timeout",
+                        mutatorName: "ConditionalExpression",
+                        replacement: "false",
+                        location: { start: { line: 10, column: 1 } },
+                    },
+                ],
+            },
+        },
+    });
+    const { deps, written } = compareDeps({
+        "before.json": before,
+        "after.json": after,
+    });
+
+    // Act
+    const code = runMutationCompare(
+        ["before.json", "after.json", "out"],
+        io,
+        deps,
+    );
+
+    // Assert
+    assert.equal(code, 0);
+    const markdown = written.get("out/compare.md") ?? "";
+    assert.match(markdown, /0 added, 0 removed, 0 unchanged, 1 converted/u);
+    assert.match(markdown, /Survived → Timeout/u);
+    assert.match(stdout(), /converted=1/u);
 });
 
 test("the comparison without an output directory prints only", () => {
