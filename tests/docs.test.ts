@@ -1,4 +1,4 @@
-import { after, describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -90,15 +90,15 @@ function toolOf(entries: DocEntry[]): ReturnType<typeof createDocsTool> {
     });
 }
 
-/** A fresh scratch directory, removed after the suite. */
+/** A fresh scratch directory, removed after each test. */
 function tempDir(): string {
     const dir = mkdtempSync(join(tmpdir(), "docs-plugin-"));
     cleanups.push(dir);
     return dir;
 }
 
-after(() => {
-    for (const dir of cleanups) {
+afterEach(() => {
+    for (const dir of cleanups.splice(0)) {
         rmSync(dir, { recursive: true, force: true });
     }
 });
@@ -638,6 +638,24 @@ describe("collectDocs", () => {
         assert.deepEqual(first.keywords, ["one", "two"]);
         assert.equal(first.date, "2026-01-01");
         assert.equal(first.title, "A");
+    });
+
+    it("stamps the configured lake and class on each entry", () => {
+        // Arrange
+        const root = tempDir();
+        mkdirSync(join(root, "aa"), { recursive: true });
+        writeFileSync(join(root, "aa/doc.md"), "# Doc\n\n### Facts\n\n- x.\n");
+
+        // Act
+        const entries = collectDocs(root, () => new Map(), {
+            lake: "personal",
+            class: "machine",
+        });
+
+        // Assert
+        assert.equal(entries.length, 1);
+        assert.equal(entries[0]?.lake, "personal");
+        assert.equal(entries[0]?.class, "machine");
     });
 
     it("returns nothing when the root is absent", () => {

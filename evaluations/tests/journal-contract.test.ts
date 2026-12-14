@@ -17,7 +17,7 @@
  */
 // Why use test-discovery-parity here: the development-only OTC bundle has its
 // own pinned suite and dependency, separate from the product's tests.
-import test, { after, before } from "node:test";
+import test, { after, afterEach, before } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -68,6 +68,7 @@ interface LakeSpec {
 }
 
 const temporaryDirectories: string[] = [];
+const suiteDirectories: string[] = [];
 let packed: PackedPlugin;
 
 /** A temp directory this suite owns. */
@@ -77,9 +78,23 @@ function temporary(label: string): string {
     return directory;
 }
 
+/** Remove every test-scoped temp directory created so far. */
+function cleanupTemporaryDirectories(): void {
+    for (const directory of temporaryDirectories.splice(0)) {
+        rmSync(directory, { recursive: true, force: true });
+    }
+}
+
+/** A temp directory the packed-plugin fixture needs for the whole suite. */
+function suiteDirectory(label: string): string {
+    const directory = mkdtempSync(join(tmpdir(), `docs-otc-${label}-`));
+    suiteDirectories.push(directory);
+    return directory;
+}
+
 /** Pack the plugin, extract it away from the source tree, and load it. */
 async function loadPackedPlugin(): Promise<PackedPlugin> {
-    const workspace = temporary("pack");
+    const workspace = suiteDirectory("pack");
     const pack = spawnSync("npm", ["pack", "--json", REPO], {
         cwd: workspace,
         encoding: "utf8",
@@ -239,12 +254,15 @@ before(async () => {
 });
 
 after(() => {
-    for (const directory of temporaryDirectories) {
+    for (const directory of suiteDirectories) {
         rmSync(directory, { recursive: true, force: true });
     }
 });
 
-test("credits a packed-plugin native add whose host trail kept the JSON string", async () => {
+afterEach(cleanupTemporaryDirectories);
+
+test("credits a packed-plugin native add whose host trail kept the JSON string", async (t) => {
+    t.after(cleanupTemporaryDirectories);
     // Arrange: the host decodes the string before execute, so the plugin
     // journals the struct while the trail keeps the pre-decode form.
     const root = temporary("lake-string");
@@ -276,7 +294,8 @@ for (const [behaviour, nestedLake] of [
         "shared",
     ],
 ] as const) {
-    test(behaviour, async () => {
+    test(behaviour, async (t) => {
+        t.after(cleanupTemporaryDirectories);
         // Arrange: the nested `add.lake` is dropped before execute; only the
         // declared top-level selector is what the plugin saw and wrote.
         const root = temporary("lake-nested");
@@ -302,7 +321,8 @@ for (const [behaviour, nestedLake] of [
     });
 }
 
-test("refuses credit for a successful write corroborated only by a nested lake", async () => {
+test("refuses credit for a successful write corroborated only by a nested lake", async (t) => {
+    t.after(cleanupTemporaryDirectories);
     // Arrange: one writable lake means the add succeeds without a declared
     // selector, but the nested value cannot corroborate the destination.
     const root = temporary("lake-nested-only");

@@ -1,4 +1,4 @@
-import { after, describe, it } from "node:test";
+import { after, afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -32,12 +32,25 @@ import { pathToFileURL } from "node:url";
 const REPO = join(dirname(dirname(new URL(import.meta.url).pathname)));
 
 const cleanups: string[] = [];
+const suiteDirs: string[] = [];
 after(() => {
-    for (const dir of cleanups) rmSync(dir, { recursive: true, force: true });
+    for (const dir of suiteDirs) rmSync(dir, { recursive: true, force: true });
 });
+afterEach(() => {
+    for (const dir of cleanups.splice(0)) {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+const makeTempDir = (label: string): string =>
+    mkdtempSync(join(tmpdir(), "docs-packed-" + label + "-"));
 const tempDir = (label: string): string => {
-    const dir = mkdtempSync(join(tmpdir(), "docs-packed-" + label + "-"));
+    const dir = makeTempDir(label);
     cleanups.push(dir);
+    return dir;
+};
+const suiteDir = (label: string): string => {
+    const dir = makeTempDir(label);
+    suiteDirs.push(dir);
     return dir;
 };
 
@@ -157,7 +170,7 @@ const surface = (editors: Editors, name: string) =>
 const text = (result: { content: unknown }) => String(result.content);
 
 describe("packed installation, away from the checkout", () => {
-    const root = tempDir("pkg");
+    const root = suiteDir("pkg");
     const pkg = packedInstall(root);
 
     // Why use assertion-in-loop here: every declared pack member must ship;
@@ -516,7 +529,7 @@ describe("packed installation, away from the checkout", () => {
 });
 
 describe("deterministic size ladder through both surfaces", () => {
-    const root = tempDir("ladder");
+    const root = suiteDir("ladder");
     const pkg = packedInstall(root);
     // Rungs differ by WORD, not just digits: the near-twin matcher strips
     // numeric tokens. The byte sizes keep the 4K→1M ladder spread; no cutoff
@@ -703,7 +716,7 @@ describe("deterministic size ladder through both surfaces", () => {
 });
 
 describe("recording validity: written docs must pass the plugin's own check", () => {
-    const root = tempDir("valid");
+    const root = suiteDir("valid");
     const pkg = packedInstall(root);
 
     it("a well-formed fake-trial write passes check", async () => {

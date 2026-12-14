@@ -45,6 +45,7 @@ import {
     prepareAdd,
 } from "./convention.ts";
 import {
+    type Containment,
     type DocsPluginOptions,
     type Lake,
     type LakeOrigin,
@@ -62,6 +63,7 @@ import {
     assertUniqueLakeNames,
     assembleCheck,
     cappedCheck,
+    containmentOf,
     escapesRoot,
     findLake,
     lakeClassOf,
@@ -70,6 +72,7 @@ import {
     lakeValidated,
     lakeWritableOf,
     missingRootNote,
+    nestedSkipPaths,
     optionalField,
     overriddenSuccessHead,
     primaryLakeName,
@@ -691,14 +694,6 @@ export function publicationFailure(
     return publicationErrorRefusal(options.label, options.mode, error);
 }
 
-/** One other configured lake, for publishing's physical containment checks. */
-export interface Containment {
-    /** The other lake's identity and writability. */
-    lake: { name: string; root: string; writable: boolean };
-    /** The other lake's real (symlink-resolved) root. */
-    realRoot: string;
-}
-
 /**
  * The refusal for a public write whose physical target reaches a nested
  * lake's tree through the selected lake's route, or null. The owner is the
@@ -826,51 +821,6 @@ export function createLake(
             });
         },
     };
-}
-
-/**
- * The skip roots for one lake: every other lake's real root nested beneath
- * `own`, re-anchored under this lake's configured root.
- */
-function nestedSkipPaths(
-    spec: LakeSpec,
-    specs: readonly LakeSpec[],
-    realRoots: readonly string[],
-    index: number,
-    own: string,
-): string[] {
-    return specs.flatMap((other, otherIndex) => {
-        if (otherIndex === index) {
-            return [];
-        }
-        const otherRoot = realRoots[otherIndex] ?? other.root;
-        return otherRoot !== own && isUnder(otherRoot, own)
-            ? [join(spec.root, relative(own, otherRoot))]
-            : [];
-    });
-}
-
-/** Every other lake as a containment alias for the lake at `index`. */
-function containmentOf(
-    specs: readonly LakeSpec[],
-    realRoots: readonly string[],
-    index: number,
-): Containment[] {
-    return specs.flatMap((other, otherIndex) => {
-        if (otherIndex === index) {
-            return [];
-        }
-        return [
-            {
-                lake: {
-                    name: other.name,
-                    root: other.root,
-                    writable: other.writable,
-                },
-                realRoot: realRoots[otherIndex] ?? other.root,
-            },
-        ];
-    });
 }
 
 /**

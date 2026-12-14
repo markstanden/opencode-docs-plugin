@@ -1,4 +1,5 @@
-import { basename, isAbsolute, relative, sep } from "node:path";
+import { basename, isAbsolute, join, relative, sep } from "node:path";
+import type { Result } from "@opencode/plugin/promise/tool";
 import {
     type AddMode,
     type DocEntry,
@@ -8,6 +9,7 @@ import {
 } from "./metadata.ts";
 import { DEFAULT_PER_LAKE_QUOTA, MAX_CHECK_CHARS } from "./ranking.ts";
 import { DEFAULT_MAX_DOC_LINES, REFUSE, slugify } from "./convention.ts";
+import { isUnder } from "./collection-pure.ts";
 
 /** The built-in tools the miss-nudge watches: content searches, both miss-prone. */
 export const NUDGED_TOOLS = ["grep", "glob"] as const;
@@ -966,4 +968,144 @@ export function missingRootNote(root: string, lake?: string): string {
         `note: ${subject} does not exist — it is ignored until it does. ` +
         "A missing root is not an error."
     );
+}
+
+/** One other configured lake, for publishing's physical containment checks. */
+export interface Containment {
+    /** The other lake's identity and writability. */
+    lake: { name: string; root: string; writable: boolean };
+    /** The other lake's real (symlink-resolved) root. */
+    realRoot: string;
+}
+
+/**
+ * The skip roots for one lake: every other lake's real root nested beneath
+ * `own`, re-anchored under this lake's configured root.
+ */
+export function nestedSkipPaths(
+    spec: LakeSpec,
+    specs: readonly LakeSpec[],
+    realRoots: readonly string[],
+    index: number,
+    own: string,
+): string[] {
+    return specs.flatMap((other, otherIndex) => {
+        if (otherIndex === index) {
+            return [];
+        }
+        const otherRoot = realRoots[otherIndex] ?? other.root;
+        return otherRoot !== own && isUnder(otherRoot, own)
+            ? [join(spec.root, relative(own, otherRoot))]
+            : [];
+    });
+}
+
+/** Every other lake as a containment alias for the lake at `index`. */
+export function containmentOf(
+    specs: readonly LakeSpec[],
+    realRoots: readonly string[],
+    index: number,
+): Containment[] {
+    return specs.flatMap((other, otherIndex) => {
+        if (otherIndex === index) {
+            return [];
+        }
+        return [
+            {
+                lake: {
+                    name: other.name,
+                    root: other.root,
+                    writable: other.writable,
+                },
+                realRoot: realRoots[otherIndex] ?? other.root,
+            },
+        ];
+    });
+}
+
+/**
+ * The prompt delivered by `/docs add <text>`: ask the agent to call the tool's
+ * `add` with a typed DTO rather than searching. An empty body is named as the
+ * mistake it is.
+ * @param subject Text after the `add` verb.
+ * @returns The prompt to deliver to the session.
+ */
+export function addPrompt(subject: string): string {
+    if (subject === "") {
+        return "`/docs add` needs the text to record: `/docs add <fact>`.";
+    }
+    return (
+        "Record this as durable knowledge in the docs lakes: call the `docs` " +
+        'tool\'s `add` with a typed DTO — mode:"create" for a new doc, ' +
+        "metadata (Area/Keywords/Summary) and a body starting with an H1 — " +
+        "for:\n\n" +
+        subject
+    );
+}
+
+/** The registered tool names that count as using the lake. */
+const DOCS_TOOL_NAMES = new Set(["docs", "docs_search"]);
+
+/**
+ * Content with `line` appended: string concatenation, or one extra text part.
+ * @param content The tool result's content, when it has one.
+ * @param line The nudge line.
+ * @returns The content to write back.
+ */
+export function appendLine(
+    content: NonNullable<Result["content"]> | undefined,
+    line: string,
+): NonNullable<Result["content"]> {
+    if (typeof content === "string" || content === undefined) {
+        return `${content ?? ""}\n\n${line}`;
+    }
+    return [...content, { type: "text", text: line }];
+}
+
+/** The part of an `execute.after` event the miss nudge reads and mutates. */
+export interface MissNudgeEvent {
+    /** The tool whose completed call is being inspected. */
+    readonly tool: string;
+    /** The session the call belongs to. */
+    readonly sessionID: string;
+    /** The tool call's input, inspected for a missed search pattern. */
+    readonly input: unknown;
+    /** The completed tool result, possibly extended with the nudge line. */
+    result: Result;
+}
+
+/** The miss nudge for a call, or null when this session has had one. */
+export function nudgeLineFor(
+    event: MissNudgeEvent,
+    nudged: Set<string>,
+): string | null {
+    if (nudged.has(event.sessionID)) {
+        return null;
+    }
+    return missNudgeFor({
+        tool: event.tool,
+        status: "completed",
+        content: event.result.content,
+        input: event.input,
+    });
+}
+
+/** Apply the one-time miss nudge to a completed call. */
+export function applyMissNudge(
+    event: MissNudgeEvent,
+    nudged: Set<string>,
+): void {
+    if (DOCS_TOOL_NAMES.has(event.tool)) {
+        nudged.add(event.sessionID);
+        return;
+    }
+    const line = nudgeLineFor(event, nudged);
+    if (line === null) {
+        return;
+    }
+    nudged.add(event.sessionID);
+    event.result = {
+        ...event.result,
+        content: appendLine(event.result.content, line),
+    };
 }

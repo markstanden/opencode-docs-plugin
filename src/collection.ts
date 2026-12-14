@@ -14,15 +14,19 @@ import {
     type DocEntry,
     type LakeProfile,
 } from "./metadata.ts";
+import type { Dirent } from "node:fs";
 import {
     compareText,
+    isCollectableDoc,
+    isExcludedReadmeDirectory,
     isReadme,
+    isReadmeEntry,
     isUnder,
     posixPath,
     skipDirectory,
-    uncollectedSegment,
 } from "./collection-pure.ts";
-import type { Dirent } from "node:fs";
+
+export { README_EXCLUDED_DIRS } from "./collection-pure.ts";
 
 /**
  * The newest commit date per path, in one `git log` pass over all paths.
@@ -118,21 +122,6 @@ export function readDirectory(directory: string): Dirent[] {
     }
 }
 
-/** Whether a walk entry is a collectable Markdown file under the profile. */
-function isCollectableDoc(
-    item: Dirent,
-    root: string,
-    path: string,
-    profile: LakeProfile,
-): boolean {
-    return (
-        item.isFile() &&
-        !item.isSymbolicLink() &&
-        item.name.endsWith(".md") &&
-        uncollectedSegment(posixPath(root, path), profile) === null
-    );
-}
-
 /** Walk one lake directory, appending its collectable Markdown paths. */
 function walkDocs(
     directory: string,
@@ -217,22 +206,6 @@ export function collectDocs(
         ),
     );
 }
-
-/**
- * Directory names the fallback README walk never enters, for a project outside
- * a git work tree (inside one, `.gitignore` decides; dot-directories are always
- * skipped). Kept to dependencies and build output — the usual noise — rather
- * than every convention going.
- */
-export const README_EXCLUDED_DIRS = [
-    "node_modules",
-    "dist",
-    "build",
-    "coverage",
-    "target",
-    "vendor",
-    "__pycache__",
-] as const;
 
 /**
  * Resolve symlinks in the existing prefix of a path, appending any missing
@@ -346,19 +319,6 @@ export function gitReadmePaths(location: string): string[] | undefined {
     return (result.stdout ?? "")
         .split("\0")
         .filter((path) => path !== "" && isReadme(path.split("/").pop() ?? ""));
-}
-
-/** Whether a README walk skips this directory name. */
-function isExcludedReadmeDirectory(name: string): boolean {
-    return (
-        name.startsWith(".") ||
-        (README_EXCLUDED_DIRS as readonly string[]).includes(name)
-    );
-}
-
-/** Whether a directory entry is a README file, never a link or a special. */
-function isReadmeEntry(item: Dirent): boolean {
-    return item.isFile() && isReadme(item.name);
 }
 
 /** Walk one directory, appending its README paths under `location`. */

@@ -1,4 +1,4 @@
-import { after, describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -43,13 +43,13 @@ import { legacyLake } from "../src/lakes-pure.ts";
 
 const cleanups: string[] = [];
 
-after(() => {
-    for (const dir of cleanups) {
+afterEach(() => {
+    for (const dir of cleanups.splice(0)) {
         rmSync(dir, { recursive: true, force: true });
     }
 });
 
-/** A fresh scratch directory, removed after the suite. */
+/** A fresh scratch directory, removed after each test. */
 function tempDir(): string {
     const dir = mkdtempSync(join(tmpdir(), "docs-lakes-"));
     cleanups.push(dir);
