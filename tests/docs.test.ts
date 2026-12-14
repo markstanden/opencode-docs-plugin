@@ -654,8 +654,10 @@ describe("collectDocs", () => {
 
         // Assert
         assert.equal(entries.length, 1);
-        assert.equal(entries[0]?.lake, "personal");
-        assert.equal(entries[0]?.class, "machine");
+        const first = entries[0];
+        assert.ok(first);
+        assert.equal(first.lake, "personal");
+        assert.equal(first.class, "machine");
     });
 
     it("returns nothing when the root is absent", () => {
@@ -952,7 +954,7 @@ describe("batched dates", () => {
 });
 
 describe("resolveRoot", () => {
-    const location = join(tempDir(), "wherever");
+    const location = join(tmpdir(), "docs-plugin-wherever");
 
     it("defaults to the location's docs directory", () => {
         // Act & Assert
