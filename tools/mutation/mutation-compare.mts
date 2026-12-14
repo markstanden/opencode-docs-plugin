@@ -224,8 +224,12 @@ export function runMutationCompare(
         `added=${diff.added.length} removed=${diff.removed.length} unchanged=${diff.unchanged} converted=${conversions.length}\n`,
     );
     for (const row of rows) {
+        const converted =
+            row.converted > 0
+                ? ` ~${row.converted.toString().padStart(3)}`
+                : "";
         io.stdout.write(
-            `  +${row.added.toString().padStart(3)} -${row.removed.toString().padStart(3)}${row.converted > 0 ? ` ~${row.converted.toString().padStart(3)}` : ""} ${row.file}\n`,
+            `  +${row.added.toString().padStart(3)} -${row.removed.toString().padStart(3)}${converted} ${row.file}\n`,
         );
     }
     return 0;
