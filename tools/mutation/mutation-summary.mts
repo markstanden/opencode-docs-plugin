@@ -10,7 +10,12 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { isMainEntry } from "./main-entry.mts";
-import { parseDryRunNetMs } from "./mutation-report.mts";
+import {
+    fanOutOf,
+    notCoveringTests,
+    parseDryRunNetMs,
+    type FanOut,
+} from "./mutation-report.mts";
 
 /** One Stryker mutant, narrowed to the fields the summary reads. */
 interface Mutant {
@@ -19,12 +24,14 @@ interface Mutant {
     replacement: string;
     status: "Killed" | "Survived" | "Timeout" | "NoCoverage" | string;
     static?: boolean;
+    coveredBy?: readonly string[];
     location: { start: { line: number; column: number } };
 }
 
 /** A Stryker JSON report, narrowed to the files it lists. */
 interface Report {
     files: Record<string, { mutants: Mutant[] }>;
+    testFiles?: Record<string, { tests?: readonly { id?: string }[] }>;
 }
 
 /** One module's totals. */
@@ -163,13 +170,30 @@ function moduleRow(
     };
 }
 
+/** Timeout mutants' `coveredBy` fan-out for one report. */
+function timeoutFanOut(report: Report): FanOut | null {
+    const counts: number[] = [];
+    for (const data of Object.values(report.files)) {
+        for (const mutant of data.mutants) {
+            if (mutant.status === "Timeout") {
+                counts.push(mutant.coveredBy?.length ?? 0);
+            }
+        }
+    }
+    return fanOutOf(counts);
+}
+
 /** The module summary as markdown. */
 function summaryMarkdown({
     rows,
     dryRunNetMs,
+    notCovering,
+    timeoutFanOut,
 }: {
     rows: readonly Row[];
     dryRunNetMs: number | null;
+    notCovering: readonly string[];
+    timeoutFanOut: FanOut | null;
 }): string {
     const sum = (key: keyof Row) =>
         rows.reduce((acc, row) => acc + Number(row[key]), 0);
@@ -203,6 +227,17 @@ function summaryMarkdown({
         "",
         `Strict kills (timeouts excluded): **${strictScore.toFixed(2)}%** (killed/total).`,
     );
+    if (timeoutFanOut !== null) {
+        lines.push(
+            `Timeout coveredBy fan-out: median **${timeoutFanOut.median}**, p90 **${timeoutFanOut.p90}**, max ${timeoutFanOut.max} (n=${timeoutFanOut.count}).`,
+        );
+    }
+    if (notCovering.length > 0) {
+        const files = notCovering.map((file) => `\`${file}\``).join(", ");
+        lines.push(
+            `Tests covering no mutants (NotCovering): **${notCovering.length}** — ${files}.`,
+        );
+    }
     return lines.join("\n") + "\n";
 }
 
@@ -212,11 +247,15 @@ function summaryConsole({
     dryRunNetMs,
     mutantTotals,
     survivorsByMutator,
+    notCovering,
+    timeoutFanOut,
 }: {
     rows: readonly Row[];
     dryRunNetMs: number | null;
     mutantTotals: Readonly<Record<string, number>>;
     survivorsByMutator: Readonly<Record<string, number>>;
+    notCovering: readonly string[];
+    timeoutFanOut: FanOut | null;
 }): string[] {
     const sum = (key: keyof Row) =>
         rows.reduce((acc, row) => acc + Number(row[key]), 0);
@@ -233,6 +272,14 @@ function summaryConsole({
     ];
     if (dryRunNetMs !== null) {
         lines.push(`dryRunNetMs=${dryRunNetMs.toFixed(0)}`);
+    }
+    if (timeoutFanOut !== null) {
+        lines.push(
+            `timeoutFanOut=median=${timeoutFanOut.median} p90=${timeoutFanOut.p90} max=${timeoutFanOut.max} n=${timeoutFanOut.count}`,
+        );
+    }
+    if (notCovering.length > 0) {
+        lines.push(`notCoveringTests=${notCovering.join(",")}`);
     }
     lines.push(
         `statuses: ${JSON.stringify(mutantTotals)}`,
@@ -286,6 +333,8 @@ export function runMutationSummary(
             ? null
             : parseDryRunNetMs(deps.readText(logPath));
     const hits = lineHits(deps.readText(lcovPath));
+    const notCovering = notCoveringTests(report);
+    const fanOut = timeoutFanOut(report);
 
     const rows: Row[] = [];
     const survivorRows: string[] = [
@@ -310,7 +359,12 @@ export function runMutationSummary(
     deps.mkdir(outDir);
     deps.writeText(
         join(outDir, "module-summary.md"),
-        summaryMarkdown({ rows, dryRunNetMs }),
+        summaryMarkdown({
+            rows,
+            dryRunNetMs,
+            notCovering,
+            timeoutFanOut: fanOut,
+        }),
     );
     deps.writeText(
         join(outDir, "survivors.csv"),
@@ -321,6 +375,8 @@ export function runMutationSummary(
         dryRunNetMs,
         mutantTotals,
         survivorsByMutator,
+        notCovering,
+        timeoutFanOut: fanOut,
     })) {
         io.stdout.write(`${line}\n`);
     }

@@ -12,9 +12,13 @@ import { join } from "node:path";
 
 import { isMainEntry } from "./main-entry.mts";
 import {
+    compareMutationReports,
     compareSurvivors,
     parseSurvivorsCsv,
+    type MutationReport,
+    type MutantConversion,
     type Survivor,
+    type SurvivorDiff,
 } from "./mutation-report.mts";
 
 /** Output streams the command writes to. */
@@ -36,7 +40,7 @@ export interface CompareDeps {
 }
 
 const USAGE =
-    "usage: node mutation-compare.mts <before-survivors.csv> <after-survivors.csv> [out-dir]";
+    "usage: node mutation-compare.mts <before.json|before.csv> <after.json|after.csv> [out-dir]";
 
 /** The literal two characters a rendered newline becomes, without escaping. */
 const NEWLINE_ESCAPE = String.raw`\n`;
@@ -46,12 +50,14 @@ interface ModuleRow {
     file: string;
     added: number;
     removed: number;
+    converted: number;
 }
 
-/** The added and removed rows grouped by module, sorted by churn. */
+/** The added, removed and converted rows grouped by module, sorted by churn. */
 function moduleRows(
     added: readonly Survivor[],
     removed: readonly Survivor[],
+    conversions: readonly MutantConversion[],
 ): ModuleRow[] {
     const rows = new Map<string, ModuleRow>();
     for (const [sign, survivors] of [
@@ -63,16 +69,35 @@ function moduleRows(
                 file: survivor.file,
                 added: 0,
                 removed: 0,
+                converted: 0,
             };
             row[sign] += 1;
             rows.set(survivor.file, row);
         }
     }
+    for (const conversion of conversions) {
+        const row = rows.get(conversion.file) ?? {
+            file: conversion.file,
+            added: 0,
+            removed: 0,
+            converted: 0,
+        };
+        row.converted += 1;
+        rows.set(conversion.file, row);
+    }
     return [...rows.values()].sort(
         (a, b) =>
-            b.added + b.removed - (a.added + a.removed) ||
+            b.added +
+                b.removed +
+                b.converted -
+                (a.added + a.removed + a.converted) ||
             a.file.localeCompare(b.file),
     );
+}
+
+/** One conversion as a markdown list line. */
+function conversionLine(conversion: MutantConversion): string {
+    return `- \`${conversion.file}:${conversion.line}\` ${conversion.from} → ${conversion.to} \`${conversion.mutator}\` → \`${conversion.replacement.replaceAll("\n", NEWLINE_ESCAPE)}\``;
 }
 
 /** One survivor as a markdown list line. */
@@ -87,6 +112,7 @@ function comparisonMarkdown({
     added,
     removed,
     unchanged,
+    conversions,
     rows,
 }: {
     beforePath: string;
@@ -94,6 +120,7 @@ function comparisonMarkdown({
     added: readonly Survivor[];
     removed: readonly Survivor[];
     unchanged: number;
+    conversions: readonly MutantConversion[];
     rows: readonly ModuleRow[];
 }): string {
     return [
@@ -102,12 +129,13 @@ function comparisonMarkdown({
         `Before: \`${beforePath}\``,
         `After: \`${afterPath}\``,
         "",
-        `${added.length} added, ${removed.length} removed, ${unchanged} unchanged (file + mutator + replacement; line moves are neutral).`,
+        `${added.length} added, ${removed.length} removed, ${unchanged} unchanged, ${conversions.length} converted (file + mutator + replacement; line moves are neutral).`,
         "",
-        "| Module | Added | Removed |",
-        "| --- | ---: | ---: |",
+        "| Module | Added | Removed | Converted |",
+        "| --- | ---: | ---: | ---: |",
         ...rows.map(
-            (row) => `| \`${row.file}\` | ${row.added} | ${row.removed} |`,
+            (row) =>
+                `| \`${row.file}\` | ${row.added} | ${row.removed} | ${row.converted} |`,
         ),
         "",
         "## Added",
@@ -117,6 +145,12 @@ function comparisonMarkdown({
         "## Removed",
         "",
         ...(removed.length === 0 ? ["None."] : removed.map(survivorLine)),
+        "",
+        "## Converted",
+        "",
+        ...(conversions.length === 0
+            ? ["None."]
+            : conversions.map(conversionLine)),
         "",
     ].join("\n");
 }
@@ -148,11 +182,29 @@ export function runMutationCompare(
         io.stderr.write(`${USAGE}\n`);
         return 2;
     }
-    const diff = compareSurvivors(
-        parseSurvivorsCsv(deps.readText(beforePath)),
-        parseSurvivorsCsv(deps.readText(afterPath)),
-    );
-    const rows = moduleRows(diff.added, diff.removed);
+    const beforeText = deps.readText(beforePath);
+    const afterText = deps.readText(afterPath);
+    const beforeIsReport = beforePath.endsWith(".json");
+    const afterIsReport = afterPath.endsWith(".json");
+    if (beforeIsReport !== afterIsReport) {
+        io.stderr.write(
+            "compare takes two Stryker report.json files or two survivor CSV ledgers\n",
+        );
+        return 2;
+    }
+    const diff: SurvivorDiff & {
+        conversions?: readonly MutantConversion[];
+    } = beforeIsReport
+        ? compareMutationReports(
+              JSON.parse(beforeText) as MutationReport,
+              JSON.parse(afterText) as MutationReport,
+          )
+        : compareSurvivors(
+              parseSurvivorsCsv(beforeText),
+              parseSurvivorsCsv(afterText),
+          );
+    const conversions = diff.conversions ?? [];
+    const rows = moduleRows(diff.added, diff.removed, conversions);
     if (outDir !== undefined) {
         deps.mkdir(outDir);
         deps.writeText(
@@ -163,16 +215,21 @@ export function runMutationCompare(
                 added: diff.added,
                 removed: diff.removed,
                 unchanged: diff.unchanged,
+                conversions,
                 rows,
             }),
         );
     }
     io.stdout.write(
-        `added=${diff.added.length} removed=${diff.removed.length} unchanged=${diff.unchanged}\n`,
+        `added=${diff.added.length} removed=${diff.removed.length} unchanged=${diff.unchanged} converted=${conversions.length}\n`,
     );
     for (const row of rows) {
+        const converted =
+            row.converted > 0
+                ? ` ~${row.converted.toString().padStart(3)}`
+                : "";
         io.stdout.write(
-            `  +${row.added.toString().padStart(3)} -${row.removed.toString().padStart(3)} ${row.file}\n`,
+            `  +${row.added.toString().padStart(3)} -${row.removed.toString().padStart(3)}${converted} ${row.file}\n`,
         );
     }
     return 0;
