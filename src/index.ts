@@ -1,7 +1,7 @@
 import { Plugin, Skill } from "@opencode/plugin";
 import { AbsolutePath } from "@opencode/schema/schema";
 import type { CommandDefinition } from "@opencode/plugin/promise/command";
-import type { Info, Result } from "@opencode/plugin/promise/tool";
+import type { Info } from "@opencode/plugin/promise/tool";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DOCS_INPUT } from "./metadata.ts";
@@ -22,7 +22,8 @@ import {
 } from "./lakes.ts";
 import {
     type DocsPluginOptions,
-    missNudgeFor,
+    addPrompt,
+    applyMissNudge,
     RECORD_NUDGE,
     resolveNonNegativeInt,
     resolveNudge,
@@ -120,6 +121,7 @@ export {
 } from "./collection.ts";
 export { uncollectedSegment } from "./collection-pure.ts";
 export {
+    type Containment,
     type DocsPluginOptions,
     LAKE_CLASSES,
     type Lake,
@@ -138,7 +140,6 @@ export {
     resolveNudge,
 } from "./lakes-pure.ts";
 export {
-    type Containment,
     type DocsCommandDeps,
     type DocsToolDeps,
     type PromptSender,
@@ -257,26 +258,6 @@ export const RECORD_CONVERSATION_INSTRUCTION =
     "what we established, then briefly report what you stored and where.";
 
 /**
- * The prompt delivered by `/docs add <text>`: ask the agent to call the tool's
- * `add` with a typed DTO rather than searching. An empty body is named as the
- * mistake it is.
- * @param subject Text after the `add` verb.
- * @returns The prompt to deliver to the session.
- */
-function addPrompt(subject: string): string {
-    if (subject === "") {
-        return "`/docs add` needs the text to record: `/docs add <fact>`.";
-    }
-    return (
-        "Record this as durable knowledge in the docs lakes: call the `docs` " +
-        'tool\'s `add` with a typed DTO — mode:"create" for a new doc, ' +
-        "metadata (Area/Keywords/Summary) and a body starting with an H1 — " +
-        "for:\n\n" +
-        subject
-    );
-}
-
-/**
  * Build the `/docs` command over the same core as the tool: a bare `/docs`
  * delivers {@link RECORD_CONVERSATION_INSTRUCTION} so the agent records what
  * the conversation established, a search ranks the catalogue
@@ -319,66 +300,6 @@ export function createDocsCommand(deps: DocsCommandDeps): CommandDefinition {
             const result = searchDocs(runtime, query, undefined);
             await deps.prompt(sessionID, result.content);
         },
-    };
-}
-
-/** The registered tool names that count as using the lake. */
-const DOCS_TOOL_NAMES = new Set(["docs", "docs_search"]);
-
-/**
- * Content with `line` appended: string concatenation, or one extra text part.
- * @param content The tool result's content, when it has one.
- * @param line The nudge line.
- * @returns The content to write back.
- */
-function appendLine(
-    content: NonNullable<Result["content"]> | undefined,
-    line: string,
-): NonNullable<Result["content"]> {
-    if (typeof content === "string" || content === undefined) {
-        return `${content ?? ""}\n\n${line}`;
-    }
-    return [...content, { type: "text", text: line }];
-}
-
-/** The part of an `execute.after` event the miss nudge reads and mutates. */
-interface MissNudgeEvent {
-    readonly tool: string;
-    readonly sessionID: string;
-    readonly input: unknown;
-    result: Result;
-}
-
-/** The miss nudge for a call, or null when this session has had one. */
-function nudgeLineFor(
-    event: MissNudgeEvent,
-    nudged: Set<string>,
-): string | null {
-    if (nudged.has(event.sessionID)) {
-        return null;
-    }
-    return missNudgeFor({
-        tool: event.tool,
-        status: "completed",
-        content: event.result.content,
-        input: event.input,
-    });
-}
-
-/** Apply the one-time miss nudge to a completed call. */
-function applyMissNudge(event: MissNudgeEvent, nudged: Set<string>): void {
-    if (DOCS_TOOL_NAMES.has(event.tool)) {
-        nudged.add(event.sessionID);
-        return;
-    }
-    const line = nudgeLineFor(event, nudged);
-    if (line === null) {
-        return;
-    }
-    nudged.add(event.sessionID);
-    event.result = {
-        ...event.result,
-        content: appendLine(event.result.content, line),
     };
 }
 

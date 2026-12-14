@@ -94,3 +94,47 @@ export function isUnder(path: string, root: string): boolean {
 export function isReadme(name: string): boolean {
     return name.toLowerCase() === "readme.md";
 }
+
+/** Whether a walk entry is a collectable Markdown file under the profile. */
+export function isCollectableDoc(
+    item: Dirent,
+    root: string,
+    path: string,
+    profile: LakeProfile,
+): boolean {
+    return (
+        item.isFile() &&
+        !item.isSymbolicLink() &&
+        item.name.endsWith(".md") &&
+        uncollectedSegment(posixPath(root, path), profile) === null
+    );
+}
+
+/**
+ * Directory names the fallback README walk never enters, for a project outside
+ * a git work tree (inside one, `.gitignore` decides; dot-directories are always
+ * skipped). Kept to dependencies and build output — the usual noise — rather
+ * than every convention going.
+ */
+export const README_EXCLUDED_DIRS = [
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    "target",
+    "vendor",
+    "__pycache__",
+] as const;
+
+/** Whether a README walk skips this directory name. */
+export function isExcludedReadmeDirectory(name: string): boolean {
+    return (
+        name.startsWith(".") ||
+        (README_EXCLUDED_DIRS as readonly string[]).includes(name)
+    );
+}
+
+/** Whether a directory entry is a README file, never a link or a special. */
+export function isReadmeEntry(item: Dirent): boolean {
+    return item.isFile() && isReadme(item.name);
+}
