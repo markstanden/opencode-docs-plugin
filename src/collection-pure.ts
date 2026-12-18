@@ -1,5 +1,5 @@
 import { EXCLUDED_AREAS, type LakeProfile } from "./metadata.ts";
-import { isAbsolutePath, joinPath, relativePath } from "./path-pure.ts";
+import { isUnderPath, joinPath, relativePosixPath } from "./path-pure.ts";
 import type { Dirent } from "node:fs";
 
 /**
@@ -36,7 +36,7 @@ export function uncollectedSegment(
 
 /** A root-relative path with POSIX separators, as the lake reports it. */
 export function posixPath(root: string, path: string): string {
-    return relativePath(root, path).replaceAll("\\", "/");
+    return relativePosixPath(root, path);
 }
 
 /**
@@ -83,14 +83,7 @@ export function compareText(a: string, b: string): number {
  * segment escapes the root — a `..`-prefixed name like `..drafts` does not.
  */
 export function isUnder(path: string, root: string): boolean {
-    const rest = relativePath(root, path);
-    return (
-        rest === "" ||
-        (rest !== ".." &&
-            !rest.startsWith("../") &&
-            !rest.startsWith("..\\") &&
-            !isAbsolutePath(rest))
-    );
+    return isUnderPath(path, root);
 }
 
 /** Whether a file name is a README in any case (`README.md`, `readme.md`). */

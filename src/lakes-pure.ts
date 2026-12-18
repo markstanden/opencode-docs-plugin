@@ -1,7 +1,7 @@
 import type { Result } from "@opencode/plugin/promise/tool";
 import {
     basenamePath,
-    isAbsolutePath,
+    escapesRootPath,
     joinPath,
     relativePath,
 } from "./path-pure.ts";
@@ -240,14 +240,7 @@ export class UnsafePathError extends Error {
 
 /** Whether `path` is outside `root` or is the root itself. */
 export function escapesRoot(root: string, path: string): boolean {
-    const rest = relativePath(root, path);
-    return (
-        rest === "" ||
-        rest === ".." ||
-        rest.startsWith("../") ||
-        rest.startsWith("..\\") ||
-        isAbsolutePath(rest)
-    );
+    return escapesRootPath(root, path);
 }
 
 /** A temp file this operation exclusively created and owns. */

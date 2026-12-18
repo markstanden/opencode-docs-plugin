@@ -15,7 +15,9 @@ interface ParsedPath {
 /** Pick the separator the supplied paths use. */
 function separatorFor(...paths: readonly string[]): string {
     const windows = paths.some(
-        (path) => path.includes("\\") || /^[A-Za-z]:[\\/]/.test(path),
+        (path) =>
+            /^[A-Za-z]:[\\/]/.test(path) ||
+            (path.includes("\\") && !path.startsWith("/")),
     );
     return windows ? "\\" : "/";
 }
@@ -87,6 +89,14 @@ function renderPath({ root, segments }: ParsedPath, sep: string): string {
     return `${root}${body}`;
 }
 
+/** Whether a path is absolute under an explicit separator. */
+function isAbsoluteWithSep(path: string, sep: string): boolean {
+    if (sep === "\\") {
+        return /^[A-Za-z]:[\\/]/.test(path) || path.startsWith("\\");
+    }
+    return path.startsWith("/");
+}
+
 /**
  * Whether a path is absolute on the separator convention it carries.
  *
@@ -94,11 +104,7 @@ function renderPath({ root, segments }: ParsedPath, sep: string): string {
  * @returns True when the path starts at a root or drive.
  */
 export function isAbsolutePath(path: string): boolean {
-    const sep = separatorFor(path);
-    if (sep === "\\") {
-        return /^[A-Za-z]:[\\/]/.test(path) || path.startsWith("\\");
-    }
-    return path.startsWith("/");
+    return isAbsoluteWithSep(path, separatorFor(path));
 }
 
 /**
@@ -116,16 +122,8 @@ export function joinPath(...parts: readonly string[]): string {
     return renderPath(parsePath(combined, sep), sep);
 }
 
-/**
- * Resolve a path relative to a base, matching `path.relative` for the base and
- * target roots the pure helpers compare.
- *
- * @param from The base path.
- * @param to The target path.
- * @returns The relative path, empty when the paths resolve alike.
- */
-export function relativePath(from: string, to: string): string {
-    const sep = separatorFor(from, to);
+/** Resolve a path relative to a base under an explicit separator. */
+function relativeWithSep(from: string, to: string, sep: string): string {
     const source = parsePath(from, sep);
     const target = parsePath(to, sep);
     if (source.root !== target.root) {
@@ -147,6 +145,67 @@ export function relativePath(from: string, to: string): string {
         result.push(segment);
     }
     return result.join(sep);
+}
+
+/**
+ * Resolve a path relative to a base, matching `path.relative` for the base and
+ * target roots the pure helpers compare.
+ *
+ * @param from The base path.
+ * @param to The target path.
+ * @returns The relative path, empty when the paths resolve alike.
+ */
+export function relativePath(from: string, to: string): string {
+    return relativeWithSep(from, to, separatorFor(from, to));
+}
+
+/**
+ * Resolve a path relative to a base with POSIX separators.
+ *
+ * @param from The base path.
+ * @param to The target path.
+ * @returns The relative path with `/` separators.
+ */
+export function relativePosixPath(from: string, to: string): string {
+    const sep = separatorFor(from, to);
+    const relative = relativeWithSep(from, to, sep);
+    return sep === "\\" ? relative.replaceAll("\\", "/") : relative;
+}
+
+/**
+ * Whether `path` is `root` itself or sits beneath it.
+ *
+ * @param path The path to test.
+ * @param root The candidate root.
+ * @returns True when the path is the root or descends from it.
+ */
+export function isUnderPath(path: string, root: string): boolean {
+    const sep = separatorFor(root, path);
+    const rest = relativeWithSep(root, path, sep);
+    return (
+        rest === "" ||
+        (rest !== ".." &&
+            !rest.startsWith(`..${sep}`) &&
+            !isAbsoluteWithSep(rest, sep))
+    );
+}
+
+/**
+ * Whether `path` is outside `root` or is the root itself.
+ *
+ * @param root The root path.
+ * @param path The path to test.
+ * @returns True when the path is not strictly beneath the root.
+ */
+export function escapesRootPath(root: string, path: string): boolean {
+    const sep = separatorFor(root, path);
+    const rest = relativeWithSep(root, path, sep);
+    return (
+        rest === "" ||
+        rest === ".." ||
+        rest.startsWith(`..${sep}`) ||
+        isAbsoluteWithSep(rest, sep)
+    );
 }
 
 /** Whether a character is a Windows path separator. */
