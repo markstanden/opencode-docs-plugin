@@ -3,7 +3,7 @@
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
-            "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts'",
+            "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts' 'src/adapters/*.test.ts'",
             "minimums": {
                 "line": 99,
                 "branch": 96,
@@ -41,13 +41,19 @@
         ]
     },
     "purity": {
+        "pureModules": [
+            "src/path-pure.ts",
+            "src/collection-pure.ts",
+            "src/lakes-pure.ts"
+        ],
         "effects": {
             "scope": ["src/**"],
             "allow": {
-                "src/collection.ts": ["fs", "subprocess"],
-                "src/journal.ts": ["env", "fs"],
-                "src/lakes.ts": ["clock", "env", "fs", "process", "subprocess"],
-                "src/index.ts": ["fs"]
+                "src/adapters/clock.ts": ["clock"],
+                "src/adapters/env.ts": ["env"],
+                "src/adapters/fs.ts": ["fs"],
+                "src/adapters/process.ts": ["process"],
+                "src/adapters/subprocess.ts": ["subprocess"]
             }
         }
     }

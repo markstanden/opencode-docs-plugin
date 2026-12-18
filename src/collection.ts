@@ -1,13 +1,13 @@
-import { spawnSync } from "node:child_process";
+import { basename, dirname, join, normalize, relative } from "node:path";
 import {
     existsSync,
+    list,
     lstatSync,
-    readFileSync,
-    readdirSync,
+    mtimeMs,
+    readText,
     realpathSync,
-    statSync,
-} from "node:fs";
-import { basename, dirname, join, normalize, relative } from "node:path";
+} from "./adapters/fs.ts";
+import { runSync } from "./adapters/subprocess.ts";
 import {
     toEntry,
     type DocClass,
@@ -45,21 +45,29 @@ export function gitDates(
     if (paths.length === 0) {
         return dates;
     }
-    const result = spawnSync(
-        "git", // NOSONAR: portable git lookup; cwd is trusted local config, not model input.
+    const result = runSync({
+        command: "git",
         // `--relative` keeps the output paths root-relative to `cwd`; without
         // it a lake rooted at `<repo>/docs` maps `docs/foo.md` while the
         // requested paths are `foo.md`, silently falling back to mtimes.
-        ["log", "--relative", "--format=%cs", "--name-only", "--", ...paths],
+        args: [
+            "log",
+            "--relative",
+            "--format=%cs",
+            "--name-only",
+            "--",
+            ...paths,
+        ],
+        cwd,
         // The default 1MB cap silently truncates a long history's output, which
         // would drop every git date back to mtime — so give it room.
-        { cwd, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-    );
+        maxBuffer: 16 * 1024 * 1024,
+    });
     if (result.status !== 0) {
         return dates;
     }
     let committed = "";
-    for (const line of (result.stdout ?? "").split("\n")) {
+    for (const line of result.stdout.split("\n")) {
         const trimmed = line.trim();
         if (trimmed === "") {
             continue;
@@ -92,7 +100,9 @@ export function fallbackDates(
         try {
             dates.set(
                 path,
-                statSync(join(cwd, path)).mtime.toISOString().slice(0, 10),
+                new Date(mtimeMs({ path: join(cwd, path) }))
+                    .toISOString()
+                    .slice(0, 10),
             );
         } catch {
             dates.set(path, "");
@@ -116,7 +126,7 @@ export interface CollectOptions {
 /** Read a directory, returning no entries when it is unreadable. */
 export function readDirectory(directory: string): Dirent[] {
     try {
-        return readdirSync(directory, { withFileTypes: true });
+        return list({ path: directory });
     } catch {
         return [];
     }
@@ -167,7 +177,7 @@ export function collectDocPaths(
         (other) => other !== root && isUnder(other, root),
     );
     const paths: string[] = [];
-    if (existsSync(root)) {
+    if (existsSync({ path: root })) {
         walkDocs(root, root, profile, nested, paths);
     }
     return paths.sort(compareText);
@@ -196,7 +206,7 @@ export function collectDocs(
     return paths.map((path) =>
         toEntry(
             path,
-            readFileSync(join(root, path), "utf8"),
+            readText({ path: join(root, path) }),
             dates.get(path) ?? "",
             {
                 lake: options.lake ?? "",
@@ -216,7 +226,7 @@ export function collectDocs(
 export function realPathOf(path: string): string {
     let current = path;
     const missing: string[] = [];
-    while (!existsSync(current)) {
+    while (!existsSync({ path: current })) {
         const parent = dirname(current);
         if (parent === current) {
             return normalize(path);
@@ -225,7 +235,7 @@ export function realPathOf(path: string): string {
         current = parent;
     }
     try {
-        return join(realpathSync(current), ...missing);
+        return join(realpathSync({ path: current }), ...missing);
     } catch {
         return normalize(path);
     }
@@ -265,7 +275,7 @@ export function readmePaths(
 /** Whether a path exists and is a regular file, never following a symlink. */
 export function isRegularFile(path: string): boolean {
     try {
-        return lstatSync(path).isFile();
+        return lstatSync({ path }).isFile;
     } catch {
         return false;
     }
@@ -274,7 +284,7 @@ export function isRegularFile(path: string): boolean {
 /** Whether a path exists and is a real directory, never following a symlink. */
 export function isRealDirectory(path: string): boolean {
     try {
-        return lstatSync(path).isDirectory();
+        return lstatSync({ path }).isDirectory;
     } catch {
         return false;
     }
@@ -308,15 +318,16 @@ export function isContainedRegularFile(
  * when `location` is not inside a git work tree.
  */
 export function gitReadmePaths(location: string): string[] | undefined {
-    const result = spawnSync(
-        "git", // NOSONAR: portable git lookup; cwd is trusted local config, not model input.
-        ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-        { cwd: location, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-    );
+    const result = runSync({
+        command: "git",
+        args: ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd: location,
+        maxBuffer: 16 * 1024 * 1024,
+    });
     if (result.status !== 0) {
         return undefined;
     }
-    return (result.stdout ?? "")
+    return result.stdout
         .split("\0")
         .filter((path) => path !== "" && isReadme(path.split("/").pop() ?? ""));
 }
@@ -370,7 +381,7 @@ export function collectReadmes(
     return paths.map((path) =>
         toEntry(
             path,
-            readFileSync(join(location, path), "utf8"),
+            readText({ path: join(location, path) }),
             dates.get(path) ?? "",
             {
                 lake: options.lake ?? "",

@@ -1,5 +1,10 @@
-import { basename, isAbsolute, join, relative, sep } from "node:path";
 import type { Result } from "@opencode/plugin/promise/tool";
+import {
+    basenamePath,
+    isAbsolutePath,
+    joinPath,
+    relativePath,
+} from "./path-pure.ts";
 import {
     type AddMode,
     type DocEntry,
@@ -235,12 +240,13 @@ export class UnsafePathError extends Error {
 
 /** Whether `path` is outside `root` or is the root itself. */
 export function escapesRoot(root: string, path: string): boolean {
-    const rest = relative(root, path);
+    const rest = relativePath(root, path);
     return (
         rest === "" ||
         rest === ".." ||
-        rest.startsWith(`..${sep}`) ||
-        isAbsolute(rest)
+        rest.startsWith("../") ||
+        rest.startsWith("..\\") ||
+        isAbsolutePath(rest)
     );
 }
 
@@ -423,7 +429,7 @@ export function lakeNameOf(
     root: string,
     lakeClass: LakeClass,
 ): string {
-    const derived = slugify(basename(root)) || lakeClass;
+    const derived = slugify(basenamePath(root)) || lakeClass;
     let name: string;
     if (entry.name === undefined) {
         name = derived;
@@ -995,7 +1001,7 @@ export function nestedSkipPaths(
         }
         const otherRoot = realRoots[otherIndex] ?? other.root;
         return otherRoot !== own && isUnder(otherRoot, own)
-            ? [join(spec.root, relative(own, otherRoot))]
+            ? [joinPath(spec.root, relativePath(own, otherRoot))]
             : [];
     });
 }
@@ -1062,7 +1068,7 @@ export function appendLine(
     return [...content, { type: "text", text: line }];
 }
 
-/** The part of an `execute.after` event the miss nudge reads and mutates. */
+/** The part of an `execute.after` event the miss nudge reads. */
 export interface MissNudgeEvent {
     /** The tool whose completed call is being inspected. */
     readonly tool: string;
@@ -1070,8 +1076,8 @@ export interface MissNudgeEvent {
     readonly sessionID: string;
     /** The tool call's input, inspected for a missed search pattern. */
     readonly input: unknown;
-    /** The completed tool result, possibly extended with the nudge line. */
-    result: Result;
+    /** The completed tool result. */
+    readonly result: Result;
 }
 
 /** The miss nudge for a call, or null when this session has had one. */
@@ -1090,21 +1096,27 @@ export function nudgeLineFor(
     });
 }
 
-/** Apply the one-time miss nudge to a completed call. */
-export function applyMissNudge(
+/**
+ * Compute the one-time miss nudge for a completed call without mutating the
+ * event; null when no nudge applies.
+ * @param event The completed tool event.
+ * @param nudged The sessions already nudged or served by `docs`.
+ * @returns The updated result, or null when the event stays untouched.
+ */
+export function missNudgeResult(
     event: MissNudgeEvent,
     nudged: Set<string>,
-): void {
+): Result | null {
     if (DOCS_TOOL_NAMES.has(event.tool)) {
         nudged.add(event.sessionID);
-        return;
+        return null;
     }
     const line = nudgeLineFor(event, nudged);
     if (line === null) {
-        return;
+        return null;
     }
     nudged.add(event.sessionID);
-    event.result = {
+    return {
         ...event.result,
         content: appendLine(event.result.content, line),
     };

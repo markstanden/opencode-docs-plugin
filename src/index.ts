@@ -2,8 +2,8 @@ import { Plugin, Skill } from "@opencode/plugin";
 import { AbsolutePath } from "@opencode/schema/schema";
 import type { CommandDefinition } from "@opencode/plugin/promise/command";
 import type { Info } from "@opencode/plugin/promise/tool";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { readText } from "./adapters/fs.ts";
 import { DOCS_INPUT } from "./metadata.ts";
 import { DEFAULT_PER_LAKE_QUOTA, helpText, isHelp } from "./ranking.ts";
 import { collectReadmes, fallbackDates } from "./collection.ts";
@@ -23,7 +23,7 @@ import {
 import {
     type DocsPluginOptions,
     addPrompt,
-    applyMissNudge,
+    missNudgeResult,
     RECORD_NUDGE,
     resolveNonNegativeInt,
     resolveNudge,
@@ -375,7 +375,10 @@ export default Plugin.define({
                     return;
                 }
                 try {
-                    applyMissNudge(event, nudged);
+                    const nudgedResult = missNudgeResult(event, nudged);
+                    if (nudgedResult !== null) {
+                        event.result = nudgedResult;
+                    }
                 } catch {
                     // Fail-quiet: a nudge must never break the wrapped tool.
                 }
@@ -389,7 +392,8 @@ export default Plugin.define({
         // whether the plugin is loaded from a local path or an installed
         // package.
         const skillURL = new URL("SKILL.md", import.meta.url);
-        const skill = readFileSync(skillURL, "utf8");
+        const skillPath = fileURLToPath(skillURL);
+        const skill = readText({ path: skillPath });
         await ctx.skill.transform((editor) => {
             editor.add({
                 id: Skill.ID.make("docs"),
@@ -401,7 +405,7 @@ export default Plugin.define({
                     "focused knowledge at the narrowest justified scope. Use " +
                     "before searching the codebase for how-to knowledge, or " +
                     "when a session learns something durable.",
-                path: AbsolutePath.make(fileURLToPath(skillURL)),
+                path: AbsolutePath.make(skillPath),
                 content: skill,
             });
         });
