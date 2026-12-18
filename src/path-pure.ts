@@ -54,7 +54,7 @@ function pushSegment(segments: string[], segment: string, root: string): void {
         return;
     }
     if (segment === "..") {
-        const last = segments[segments.length - 1];
+        const last = segments.at(-1);
         if (last !== undefined && last !== "..") {
             segments.pop();
         } else if (root === "") {
