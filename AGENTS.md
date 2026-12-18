@@ -6,13 +6,23 @@ Repo notes for agents. The gate's own guidance is spliced below between
 <!-- defined:start -->
 
 This project is gated by Mark's portable defined gate. Run `defined comply` —
-bootstrap, repair and verify in one pass. (`defined verify` is the
-pipeline-only read-only check; `defined scan` is the install-less read-only
-check that never adopts.) A missing ecosystem skips; a missing tool fails
-loudly.
+bootstrap, repair and verify in one pass. Run `comply` alone: never chain
+`comply && scan` (or `&& verify`) — `comply` already ends with the same no-fix
+verification pass, so the second read-only verb repeats every check and
+doubles the CPU time for no new signal. (`defined verify` is the pipeline-only
+read-only check; `defined scan` runs the static tier only — install-less,
+read-only and never adopting — and skips tests, coverage, typecheck, the
+.NET family, consumer naming commands and tofu module checks. Its `selection` notice
+names every skipped step and tells you to run `comply` for the full verdict.)
+A missing ecosystem skips; a missing tool fails loudly.
+
+**Inner loop.** Use `defined scan --files` with `<paths>` as the fast inner
+loop over the files you just changed; the `selection` notice names the skipped
+steps, so it is never the full verdict.
 
 **When to run it.** After a coherent set of edits, before committing or
-handing work back. One run after a batch beats one per file.
+handing work back, run `defined comply`. One run after a batch beats one per
+file.
 
 **Reading the result.** Every result verb prints one compact JSON line:
 `status` and actionable `errors` — read the errors instead of re-running tools
