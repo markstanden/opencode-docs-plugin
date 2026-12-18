@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
-import { appendFileSync } from "node:fs";
+import { appendText } from "./adapters/fs.ts";
+import { read } from "./adapters/env.ts";
 
 /**
  * The environment variables enabling the opt-in operation journal: a path
@@ -48,8 +49,8 @@ export interface OperationJournalRecord {
  * @param record The operation facts, taken from the real execution.
  */
 export function journalOperation(record: OperationJournalRecord): void {
-    const path = process.env[OPERATION_JOURNAL_ENV];
-    const key = process.env[OPERATION_JOURNAL_KEY_ENV];
+    const path = read({ name: OPERATION_JOURNAL_ENV });
+    const key = read({ name: OPERATION_JOURNAL_KEY_ENV });
     if (path === undefined || path === "") return;
     if (key === undefined || key === "") return;
     try {
@@ -57,7 +58,7 @@ export function journalOperation(record: OperationJournalRecord): void {
         const mac = createHmac("sha256", key)
             .update(JSON.stringify(body), "utf8")
             .digest("hex");
-        appendFileSync(path, `${JSON.stringify({ ...body, mac })}\n`, "utf8");
+        appendText({ path, text: `${JSON.stringify({ ...body, mac })}\n` });
     } catch {
         // Measured is best-effort: a journal write must never fail a tool.
     }

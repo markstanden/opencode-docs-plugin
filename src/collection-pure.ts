@@ -1,5 +1,5 @@
-import { isAbsolute, join, relative, sep } from "node:path";
 import { EXCLUDED_AREAS, type LakeProfile } from "./metadata.ts";
+import { isUnderPath, joinPath, relativePosixPath } from "./path-pure.ts";
 import type { Dirent } from "node:fs";
 
 /**
@@ -36,7 +36,7 @@ export function uncollectedSegment(
 
 /** A root-relative path with POSIX separators, as the lake reports it. */
 export function posixPath(root: string, path: string): string {
-    return relative(root, path).split(sep).join("/");
+    return relativePosixPath(root, path);
 }
 
 /**
@@ -55,7 +55,7 @@ export function skipDirectory(
     profile: LakeProfile,
     nested: readonly string[],
 ): boolean {
-    const path = join(directory, item.name);
+    const path = joinPath(directory, item.name);
     if (nested.some((other) => isUnder(path, other))) {
         return true;
     }
@@ -83,11 +83,7 @@ export function compareText(a: string, b: string): number {
  * segment escapes the root — a `..`-prefixed name like `..drafts` does not.
  */
 export function isUnder(path: string, root: string): boolean {
-    const rest = relative(root, path);
-    return (
-        rest === "" ||
-        (rest !== ".." && !rest.startsWith(`..${sep}`) && !isAbsolute(rest))
-    );
+    return isUnderPath(path, root);
 }
 
 /** Whether a file name is a README in any case (`README.md`, `readme.md`). */

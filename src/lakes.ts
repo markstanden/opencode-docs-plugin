@@ -1,20 +1,23 @@
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { now as clockNow } from "./adapters/clock.ts";
+import { homedir } from "./adapters/env.ts";
 import {
-    closeSync,
+    close,
     existsSync,
     lstatSync,
-    mkdirSync,
-    openSync,
-    readFileSync,
+    makeDirectory,
+    makeDirectoryRecursive,
+    openExclusive,
+    readText,
     realpathSync,
     renameSync,
     unlinkSync,
-    writeFileSync,
-    writeSync,
-} from "node:fs";
-import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+    writeSync as writeDescriptor,
+    writeText,
+} from "./adapters/fs.ts";
+import { pid as currentProcessId } from "./adapters/process.ts";
+import { runSync } from "./adapters/subprocess.ts";
 import type { CommandInvocation } from "@opencode/plugin/promise/command";
 import type { Result } from "@opencode/plugin/promise/tool";
 import {
@@ -91,10 +94,9 @@ function componentVerdict(
     target: string,
 ): "ok" | "unsafe" | "missing" {
     try {
-        const stats = lstatSync(current);
+        const stats = lstatSync({ path: current });
         const blocked =
-            stats.isSymbolicLink() ||
-            (current !== target && !stats.isDirectory());
+            stats.isSymbolicLink || (current !== target && !stats.isDirectory);
         return blocked ? "unsafe" : "ok";
     } catch (error) {
         return (error as NodeJS.ErrnoException).code === "ENOENT"
@@ -162,7 +164,7 @@ export function physicalRouteOf(target: string): {
 } {
     const tail: string[] = [];
     let head = target;
-    while (!existsSync(head)) {
+    while (!existsSync({ path: head })) {
         tail.unshift(basename(head));
         const parent = dirname(head);
         if (parent === head) {
@@ -170,7 +172,7 @@ export function physicalRouteOf(target: string): {
         }
         head = parent;
     }
-    return { realPrefix: realpathSync(head), tail };
+    return { realPrefix: realpathSync({ path: head }), tail };
 }
 
 /**
@@ -239,21 +241,21 @@ export function ensureLockDirectory(
     lockDir: string,
 ): { error: string } | undefined {
     try {
-        const stats = lstatSync(lockDir);
-        if (stats.isDirectory()) {
+        const stats = lstatSync({ path: lockDir });
+        if (stats.isDirectory) {
             return undefined;
         }
         return {
             error:
                 `the lock directory ${lockDir} is occupied by a ` +
-                `${stats.isSymbolicLink() ? "symlink" : "non-directory"}; ` +
+                `${stats.isSymbolicLink ? "symlink" : "non-directory"}; ` +
                 "nothing was written. Remove or repair it deliberately.",
         };
     } catch {
         // Absent — create it, contended creation tolerated below.
     }
     try {
-        mkdirSync(lockDir);
+        makeDirectory({ path: lockDir });
         return undefined;
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
@@ -262,7 +264,7 @@ export function ensureLockDirectory(
             };
         }
         try {
-            return lstatSync(lockDir).isDirectory()
+            return lstatSync({ path: lockDir }).isDirectory
                 ? undefined
                 : {
                       error: `the lock directory ${lockDir} appeared and is not a directory.`,
@@ -292,22 +294,22 @@ export function acquireTargetLock(
         return { busy: problem.error };
     }
     try {
-        const fd = openSync(lockPath, "wx");
+        const fd = openExclusive({ path: lockPath });
         try {
             writeFullBytes(
                 fd,
                 JSON.stringify({
-                    pid: process.pid,
-                    acquiredAt: new Date().toISOString(),
+                    pid: currentProcessId(),
+                    acquiredAt: clockNow().toISOString(),
                 }),
             );
         } finally {
-            closeSync(fd);
+            close({ fd });
         }
         return {
             release: (): void => {
                 try {
-                    unlinkSync(lockPath);
+                    unlinkSync({ path: lockPath });
                 } catch {
                     // Best effort: a later refusal names the surviving lock.
                 }
@@ -319,7 +321,7 @@ export function acquireTargetLock(
         }
         let owner = "details unreadable";
         try {
-            const raw = readFileSync(lockPath, "utf8").trim();
+            const raw = readText({ path: lockPath }).trim();
             if (raw !== "") {
                 owner = raw;
             }
@@ -347,7 +349,12 @@ export function acquireTargetLock(
 export function writeFullBytes(
     fd: number,
     contents: string,
-    write: typeof writeSync = writeSync,
+    write: (
+        fd: number,
+        buffer: Uint8Array,
+        offset: number,
+        length: number,
+    ) => number = writeToFd,
 ): void {
     const buffer = Buffer.from(contents, "utf8");
     let offset = 0;
@@ -360,6 +367,21 @@ export function writeFullBytes(
         }
         offset += written;
     }
+}
+
+/** Adapt the fs adapter's descriptor write to the injected write seam. */
+function writeToFd(
+    fd: number,
+    buffer: Uint8Array,
+    offset: number,
+    length: number,
+): number {
+    return writeDescriptor({ fd, buffer, offset, length });
+}
+
+/** Adapt the fs adapter's rename to the injected publication seam. */
+function renameTo(from: string, to: string): void {
+    renameSync({ from, to });
 }
 
 /** The module-level temp-file counter: unique publication temps per process. */
@@ -375,8 +397,8 @@ let publishTempCounter = 0;
  * @returns The owned temp descriptor and path.
  */
 export const defaultTempFactory: TempFactory = (target) => {
-    const path = `${target}.${process.pid}.${publishTempCounter++}.tmp`;
-    const fd = openSync(path, "wx");
+    const path = `${target}.${currentProcessId()}.${publishTempCounter++}.tmp`;
+    const fd = openExclusive({ path });
     return { fd, path };
 };
 
@@ -423,7 +445,7 @@ export function verifyUnderLock(
 ): string | null {
     let present: boolean;
     try {
-        present = lstatSync(target).isFile();
+        present = lstatSync({ path: target }).isFile;
     } catch {
         present = false;
     }
@@ -433,7 +455,7 @@ export function verifyUnderLock(
             'creates; pass mode:"create" for a new doc.'
         );
     }
-    const found = revisionOf(readFileSync(target, "utf8"));
+    const found = revisionOf(readText({ path: target }));
     if (found !== options.expectedRevision) {
         const short = (value: string | undefined): string =>
             (value ?? "none").slice(0, 12);
@@ -474,8 +496,8 @@ export function publishCreate(
     writeFull: (fd: number, contents: string) => void,
     onStage: (stage: PublicationStage) => void,
 ): void {
-    mkdirSync(dirname(target), { recursive: true });
-    const fd = openSync(target, "wx");
+    makeDirectoryRecursive({ path: dirname(target) });
+    const fd = openExclusive({ path: target });
     // From here the file at the target is this operation's own exclusive
     // create: a failure owns and removes it, never a rival's `EEXIST` loss.
     ledger.createdTarget = true;
@@ -487,7 +509,7 @@ export function publishCreate(
     try {
         writeFull(fd, contents);
     } finally {
-        closeSync(fd);
+        close({ fd });
     }
     // The whole sequence succeeded: the no-overwrite create contract, now
     // with a full-write guarantee.
@@ -532,9 +554,9 @@ export function publishReplace(
     try {
         (seams.writeFull ?? writeFullBytes)(temp.fd, contents);
     } finally {
-        closeSync(temp.fd);
+        close({ fd: temp.fd });
     }
-    (seams.rename ?? renameSync)(temp.path, target);
+    (seams.rename ?? renameTo)(temp.path, target);
     // From here the temp path no longer holds our bytes.
     ledger.owned = null;
     ledger.published = true;
@@ -656,7 +678,7 @@ function publishByMode(
 function releasePublication(ledger: PublicationLedger, lock: TargetLock): void {
     if (ledger.owned !== null) {
         try {
-            unlinkSync(ledger.owned.path);
+            unlinkSync({ path: ledger.owned.path });
         } catch {
             // Owned temp may already be gone with its rename.
         }
@@ -686,7 +708,7 @@ export function publicationFailure(
         // A create that opened `wx` then failed owns its own partial file;
         // remove it, and never the rival's.
         try {
-            unlinkSync(target);
+            unlinkSync({ path: target });
         } catch {
             // Best effort; the failure already reports itself.
         }
@@ -778,27 +800,27 @@ export function createLake(
                 class: spec.class,
                 skip: options.skip ?? [],
             }),
-        read: (path) => readFileSync(guarded(path), "utf8"),
+        read: (path) => readText({ path: guarded(path) }),
         exists: (path) => {
             const target = safeLakeTarget(spec.root, path);
-            return target !== null && existsSync(target);
+            return target !== null && existsSync({ path: target });
         },
         write: (path, contents) => {
             const target = guarded(path);
             // The root is configured, never invented: a mistyped path must not
             // bootstrap a lake. `add` pre-checks for a friendlier refusal.
-            if (!existsSync(spec.root)) {
+            if (!existsSync({ path: spec.root })) {
                 throw new Error(
                     `lake '${spec.name}' root ${spec.root} does not exist; ` +
                         "create it first.",
                 );
             }
-            mkdirSync(dirname(target), { recursive: true });
-            writeFileSync(target, contents);
+            makeDirectoryRecursive({ path: dirname(target) });
+            writeText({ path: target, text: contents });
         },
         publish: (path, contents, publishOptions) => {
             const target = guarded(path);
-            if (!existsSync(spec.root)) {
+            if (!existsSync({ path: spec.root })) {
                 return {
                     reason: `lake '${spec.name}' root ${spec.root} does not exist; create it first.`,
                 };
@@ -879,12 +901,12 @@ export function resolveLakesFilePath(
  * @returns The raw lake entries.
  */
 export function readLakesJson(path: string, label: string): unknown[] {
-    if (!existsSync(path)) {
+    if (!existsSync({ path })) {
         return [];
     }
     let parsed: unknown;
     try {
-        parsed = JSON.parse(readFileSync(path, "utf8"));
+        parsed = JSON.parse(readText({ path }));
     } catch (error) {
         throw new Error(
             `docs plugin ${label} is not valid JSON (${path}): ${String(error)}`,
@@ -980,7 +1002,7 @@ export function specsFromFile(
     origin: LakeOrigin,
 ): LakeSpec[] {
     const label = origin === "repo" ? "repo lake file" : "lakesFile";
-    if (origin === "base" && !existsSync(path)) {
+    if (origin === "base" && !existsSync({ path })) {
         throw new Error(`docs plugin ${label} not found: ${path}.`);
     }
     return readLakesJson(path, label).map((raw) =>
@@ -1080,7 +1102,7 @@ export function lakeNotes(lake: Lake): readonly string[] {
 
 /** Whether a lake root is absent, probed at call time. */
 export function lakeMissing(lake: Lake): boolean {
-    return lake.root !== "" && !existsSync(lake.root);
+    return lake.root !== "" && !existsSync({ path: lake.root });
 }
 
 /**
@@ -1282,7 +1304,7 @@ export function writeTarget(
     if ("reason" in target) {
         return target;
     }
-    if (target.root !== "" && !existsSync(target.root)) {
+    if (target.root !== "" && !existsSync({ path: target.root })) {
         return {
             reason:
                 `${REFUSE} lake '${target.name}' root ${target.root} does ` +
@@ -1578,14 +1600,14 @@ export function unversionedNote(
     root: string,
     lake?: string,
 ): readonly string[] {
-    if (!existsSync(root)) {
+    if (!existsSync({ path: root })) {
         return [missingRootNote(root, lake)];
     }
-    const probe = spawnSync(
-        "git", // NOSONAR: portable git lookup; cwd is trusted local config.
-        ["rev-parse", "--show-toplevel"],
-        { cwd: root },
-    );
+    const probe = runSync({
+        command: "git",
+        args: ["rev-parse", "--show-toplevel"],
+        cwd: root,
+    });
     if (probe.status === 0) {
         return [];
     }
