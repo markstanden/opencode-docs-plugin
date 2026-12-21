@@ -1,0 +1,12 @@
+{
+    "schemaVersion": 1,
+    "image": "ghcr.io/markstanden/mutation-harness-node:0a46267771cc@sha256:1a94eb097d9fad3b4ebe4ecc0bd401eda75b21cc10d5d128dbb4856af1f22b89",
+    "coverage": {
+        "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts' 'src/adapters/*.test.ts'"
+    },
+    "stryker": {
+        "cwd": ".",
+        "command": "tools/mutation/node_modules/.bin/stryker run tools/mutation/stryker.config.mjs",
+        "report": ".mutation-testing/report.json"
+    }
+}

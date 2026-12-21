@@ -1,8 +1,10 @@
 # Mutation audit harness
 
-StrykerJS lives here so the mutation audit never enters a product or gate
-dependency graph. It is audit-only: `.defined.json` and the gate carry no
-mutation entry, and nothing here runs in the normal test suite or CI.
+The audit is on demand and audit-only: `.defined.json` carries no mutation score
+and no mutation run enters CI. The engine, images, CLI and installed host
+launcher live in `mutation-harness`; this repo owns its mutation config,
+StrykerJS/TypeScript pins, scope, exclusions and baseline. The config/helper
+tests and `verify-config.mjs` check do run in the node checks and gate.
 
 ## Install
 
@@ -12,32 +14,93 @@ npm ci --prefix tools/mutation
 ```
 
 `tools/mutation/package.json` is private, has its own lockfile and pins
-`@stryker-mutator/core`, `@stryker-mutator/tap-runner` and `typescript` exactly.
-The local `typescript` exists only for Stryker's TS-config preprocessor; the
-repo's typecheck uses the root compiler. TS 7 breaks StrykerJS 10.1.1's
-preprocessor, so do not dedupe this pin.
+`@stryker-mutator/core`, `@stryker-mutator/tap-runner` and `typescript`
+exactly. The local `typescript` exists only for Stryker's TS-config
+preprocessor; the repo's typecheck uses the root compiler. The root compiler is
+TypeScript 7, which breaks StrykerJS 10.1.1's preprocessor, so do not dedupe
+this pin. The Node image supplies Node, npm/npx, git, procps and the
+mutation-harness engine; the mounted checkout supplies both `node_modules`
+trees.
 
 ## Run
 
-From the repo root (the npm scripts `cd` there for you):
+Install the `mutation-harness` host launcher once per machine (see the
+`mutation-harness` README), then run from the repo root:
 
 ```bash
-# Fresh coverage first: the summary's covered-survivor column is only today's
-# if lcov is today's.
-npm --prefix tools/mutation run mutation:coverage
-
-npm --prefix tools/mutation run mutation:dry    # prove the sandbox and test set
-# Tee the full run: the summary reads the dry-run net time from this log.
-npm --prefix tools/mutation run mutation 2>&1 | tee .mutation-testing/run.log
-npm --prefix tools/mutation run mutation:summary
-
-# After a later audit, diff the two survivor ledgers:
-npm --prefix tools/mutation run mutation:compare -- \
-  .mutation-testing/previous/survivors.csv .mutation-testing/summary/survivors.csv
+MUTATION_CONCURRENCY=16 mutation-harness audit              # detached
+mutation-harness dry --foreground                          # StrykerJS sandbox and test-set dry run only
+mutation-harness audit --force --foreground                # forward --force to StrykerJS
+mutation-harness audit --foreground                        # attached, container removed on exit
+podman logs -f mutation-audit                              # follow detached progress
+podman stop -t 120 mutation-audit                          # graceful stop
 ```
 
-The scripts use `cd ../..` because Stryker resolves relative globs from
-`process.cwd()`; running the config from `tools/mutation/` would match nothing.
+A container audit runs the steps in order and stops on the first failure:
+coverage command from `mutation-harness.config.json`, StrykerJS with
+stdout/stderr teed to `.mutation-testing/run.log`, summary, then baseline
+regeneration. `--force` is a no-op while `incremental` is pinned false; start
+from a clean `.mutation-testing/` for a fresh sweep.
+
+`tools/mutation/package.json` keeps direct host scripts for local iteration
+(`npm --prefix tools/mutation run mutation:coverage`, `mutation:dry` and
+`mutation`) plus `npm --prefix tools/mutation test` for the config/helper
+tests; they do not run summary or baseline regeneration.
+
+### Engine commands
+
+The same host launcher runs the short engine commands in an unattached
+container:
+
+```bash
+mutation-harness validate-config --config tools/mutation/mutation-harness.config.json
+mutation-harness summary --config tools/mutation/mutation-harness.config.json
+mutation-harness baseline --config tools/mutation/mutation-harness.config.json
+mutation-harness compare .mutation-testing/previous/report.json .mutation-testing/report.json
+mutation-harness version
+mutation-harness update latest   # move the image pin to the newest release tag
+```
+
+`--config` defaults to `tools/mutation/mutation-harness.config.json`.
+`compare` accepts two Stryker `report.json` files or two `survivors.csv`
+ledgers, matching identity by file + mutator + replacement rather than line.
+`update` rewrites `image` in the config to `tag@digest` and leaves the change
+in the working tree to commit.
+
+## Config and layout
+
+```text
+tools/mutation/
+  mutation-harness.config.json  # repo-owned schema version 1 config + image pin
+  stryker.config.mjs            # repo-owned StrykerJS entry (tap runner, test list, concurrency)
+  stryker-config.mjs            # pure StrykerJS config values and helpers
+  scope.json                    # mutate selectors and named test exclusions
+  verify-config.mjs             # consumer-owned config reference check
+  *.test.mjs                    # config/helper tests
+  package.json / package-lock.json
+  BASELINE.md                   # generated by the engine; never hand-edited
+```
+
+`mutation-harness.config.json` sets `schemaVersion: 1`, the immutable `image`
+pin (`ghcr.io/markstanden/mutation-harness-node:0a46267771cc@sha256:...`),
+the coverage command (kept in sync with `.defined.json`'s
+`coverage.node.command`, which writes `coverage/lcov.info`, and checked by
+`verify-config.mjs`), and `stryker` with `cwd: "."`, the local StrykerJS command
+and `report: ".mutation-testing/report.json"` (omitting `forceArgs`/`dryArgs`
+uses the engine defaults `["--force"]` and `["--dryRunOnly"]`). Omitting `image`
+rides the latest published default image with a stderr notice; a written pin
+must be digest-pinned.
+
+`stryker-config.mjs` holds the pure config values, concurrency parser and
+test-file selector; it is import-safe without `.git`, so the gate's config
+check can read it in a read-only scratch copy. `stryker.config.mjs` is the
+Stryker entry: it reads `scope.json`, lists the tap test files from `git
+ls-files -co --exclude-standard "tests/*.test.ts"` via `/usr/bin/git`, removes
+named exclusions from `scope.json` in codepoint order, and parses
+`MUTATION_CONCURRENCY` (unset or empty uses `4`; invalid values fail before
+Stryker runs). The config pins `timeoutMS: 10000`, `timeoutFactor: 0.1`,
+`dryRunTimeoutMinutes: 20`, `thresholds.break: null`, `incremental: false`, the
+sandbox subdirectory and artefact paths.
 
 ## Scope
 
@@ -45,11 +108,14 @@ The scripts use `cd ../..` because Stryker resolves relative globs from
 module is in scope by default. `src/SKILL.md` is prose read verbatim by a budget
 test, not TypeScript, so it is outside the mutate set.
 
-`tap.testFiles` is computed from `git ls-files "tests/*.test.ts"` minus a named
-exclusion map (`EXCLUDED_TESTS` in the config). The tap runner expands
-`testFiles` with the `glob` package, which ignores `!` negation, so a glob
-cannot express an exclusion. The map is empty: every test is in-process against
-`src/`, and the slowest files take a couple of seconds.
+`tap.testFiles` is computed from `git ls-files -co --exclude-standard
+"tests/*.test.ts"` minus a named exclusion map (`scope.json` `excludedTests`).
+The tap runner expands `testFiles` with the `glob` package, which ignores `!`
+negation and exposes no exclude hook beyond its built-in ignore for
+`node_modules`. A computed list is therefore the only way to express an
+exclusion while keeping every new test in scope by default. The map is empty:
+every test is in-process against `src/`, and the slowest files take a couple of
+seconds.
 
 Every test imports `src/index.ts`, which re-exports every module, so the import
 closure is the whole suite and each test is a potential killer for every module.
@@ -59,30 +125,57 @@ closure is the whole suite and each test is a potential killer for every module.
 - Report `killed` and `timeout` separately. Stryker counts timeouts as killed;
   a rising score can hide falling raw kills when loop mutants time out. The
   summary prints **strict kills** (`killed / total`, timeouts excluded) beside
-  the headline score, and records the dry-run **net time** when the run log is
-  passed. Compare strict kills and net time, not the two-decimal percentage.
-- `timeoutMS` and `timeoutFactor` are pinned in `stryker.config.mjs`: every
+  the headline score and records the dry-run **net time** from the run log.
+  Compare strict kills and net time, not the two-decimal percentage.
+- `timeoutMS` and `timeoutFactor` are pinned in `stryker-config.mjs`: every
   mutant timeout is `timeoutFactor * netTime + timeoutMS + overhead`, so a
   change to either makes two runs incomparable. Pin them per campaign.
-- The tap runner's dry-run overhead is added to every mutant timeout
-  (`timeoutFactor * netTime + timeoutMS + timeOverheadMS`). Read it from the
-  dry-run log.
-- The audit is read-only: mutants live in `.mutation-testing/sandbox/`, never in
-  the checkout.
-
-## Compare
-
-`mutation-compare.mts` diffs two survivor ledgers by **file + mutator +
-replacement** — never by line, because a refactor that moves a surviving mutant
-has fixed nothing. It prints added/removed counts per module and writes
-`compare.md` when given an output directory.
+- The audit is read-only: mutants live in `.mutation-testing/sandbox/`, never
+  in the checkout.
+- Survivors are triage input, not a gate failure: kill each with a named test
+  or record a one-line reason; do not exclude the module or gate a global
+  percentage.
 
 Artefacts (all gitignored) under `.mutation-testing/`:
 
-- `report.json` — Stryker JSON
-- `lcov.info` — coverage copy
+- `report.json` — StrykerJS JSON report
+- `lcov.info` — fresh coverage copy
 - `summary/module-summary.md`, `summary/survivors.csv`
-- `incremental.json`, `sandbox/`, and `run.log` if you tee the output
+- `run.log`, `sandbox/` (and `incremental.json` only when incremental mode is
+  enabled)
+
+`tools/mutation/BASELINE.md` is the committed canonical baseline, regenerated
+by the engine's `baseline` step from the same report, lcov and run log. It
+carries the grouped per-module table, totals, strict/covered scores, dry-run
+net time, timeout fan-out and NotCovering tests; raw reports stay gitignored.
+Never hand-edit it.
+
+## Container run
+
+The installed `mutation-harness` host launcher owns container lifecycle and
+uses the image pin from `mutation-harness.config.json`. It runs the mounted
+checkout read-write at `/work`, uses host `/var/tmp/mutation-audit` at
+`/mutation-tmp` as `TMPDIR`, sets `HOME=/tmp`, runs `--init` with
+`--userns=keep-id` (podman) and the invoking uid/gid, refuses a running named
+container, removes a stale stopped one and fails with the pull command when
+the image is missing. The container name defaults to `mutation-audit`;
+`MUTATION_ENGINE`, `MUTATION_CONTAINER` and `MUTATION_AUDIT_HOST_TMP` override
+the engine, name and host temp path.
+
+Caps derive from `MUTATION_CONCURRENCY` (`N`, default `4`):
+
+| Setting         | Value     | Why                                           |
+| --------------- | --------- | --------------------------------------------- |
+| `--cpus`        | `N`       | Matches the Stryker worker count.             |
+| `--memory`      | `${N}g`   | Keeps Node and the test workers bounded.      |
+| `--memory-swap` | `${N}g`   | Disables extra swap for predictable timeouts. |
+| `--pids-limit`  | `N * 128` | Bounds parallel mutation workers.             |
+
+The launcher validates `MUTATION_CONCURRENCY` (`^[1-9][0-9]*$`) before any
+container call and forwards it into the container. Unset or empty uses `4`; an
+invalid value exits `2`. Set it per machine (for example in
+`~/.bashrc.local`) or per invocation, for example
+`MUTATION_CONCURRENCY=16 mutation-harness audit`.
 
 ## Capacity
 
@@ -92,10 +185,7 @@ Check inodes, not just space, before a long run:
 df -h . && df -i .
 ```
 
-An inode-exhausted `/tmp` makes git fixtures fail as `No space left on device`
-on `HEAD.lock`, a different test each time, which reads as flaky tests. Point
-`TMPDIR` at a disk-backed path for the run:
-
-```bash
-TMPDIR=/var/tmp/mutation-audit npm --prefix tools/mutation run mutation
-```
+The launcher mounts host `/var/tmp/mutation-audit` at `/mutation-tmp` so a
+small `/tmp` tmpfs cannot exhaust the audit; point `MUTATION_AUDIT_HOST_TMP`
+at another disk-backed path if needed. The checkout must have `node_modules`
+and `tools/mutation/node_modules` installed before the audit starts.
