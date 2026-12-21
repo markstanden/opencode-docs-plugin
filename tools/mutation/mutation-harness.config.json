@@ -1,22 +1,26 @@
 {
-    "schemaVersion": 2,
-    "image": "ghcr.io/markstanden/mutation-harness-node:v0.2.0@sha256:4534f6dd79e9814c4341e36e8a7cf086747fda3a18b302a00948b482c53c12e4",
+    "schemaVersion": 3,
+    "image": "ghcr.io/markstanden/mutation-harness-node:v0.3.0@sha256:190c89c08f66a6fdcce1dd04ad4c96025f7beb8f469c8839615534287ccd8f9c",
     "coverage": {
         "command": "mkdir -p coverage && node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' --test-reporter=lcov --test-reporter-destination=coverage/lcov.info 'tests/*.test.ts' 'src/adapters/*.test.ts'"
     },
-    "stryker": {
-        "cwd": ".",
-        "runner": "tap",
-        "testGlobs": ["tests/*.test.ts"],
-        "mutate": ["src/**/*.ts"],
-        "timeoutMS": 10000,
-        "timeoutFactor": 0.1,
-        "dryRunTimeoutMinutes": 20,
-        "thresholds": {
-            "high": 100,
-            "low": 0,
-            "break": null
-        },
-        "incremental": false
+    "setups": {
+        "default": {
+            "stryker": {
+                "cwd": ".",
+                "runner": "tap",
+                "testGlobs": ["tests/*.test.ts"],
+                "mutate": ["src/**/*.ts"],
+                "timeoutMS": 10000,
+                "timeoutFactor": 0.1,
+                "dryRunTimeoutMinutes": 20,
+                "thresholds": {
+                    "high": 100,
+                    "low": 0,
+                    "break": null
+                },
+                "incremental": false
+            }
+        }
     }
 }
