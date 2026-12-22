@@ -51,7 +51,7 @@ describe("resolveSeed", () => {
         assert.ok(seed >= 0);
     });
 
-    it("rotates the local seed with each draw", () => {
+    it("rotates the local seed on each call", () => {
         // Arrange
         const first = resolveSeed({}, () => 0.1);
 
@@ -66,6 +66,14 @@ describe("resolveSeed", () => {
         // Act & Assert
         assert.throws(
             () => resolveSeed({ PROPERTY_SEED: "abc" }, () => 0.5),
+            /PROPERTY_SEED must be a non-negative integer/u,
+        );
+    });
+
+    it("rejects an override that overflows a safe integer", () => {
+        // Act & Assert
+        assert.throws(
+            () => resolveSeed({ PROPERTY_SEED: "9".repeat(400) }, () => 0.5),
             /PROPERTY_SEED must be a non-negative integer/u,
         );
     });

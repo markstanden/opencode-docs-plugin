@@ -43,7 +43,7 @@ it("validateDoc_ForAnyDocumentedClaimSection_AcceptsHeading", () => {
     );
 });
 
-it("claimHeadingArbitrary reaches every claim section and heading depth", () => {
+it("claimHeadingArbitrary reaches every claim section", () => {
     // Act
     const samples = fc.sample(claimHeadingArbitrary, {
         seed: PROPERTY_SEED,
@@ -56,6 +56,16 @@ it("claimHeadingArbitrary reaches every claim section and heading depth", () => 
         [...CLAIM_SECTIONS].sort(),
         "every claim section is reached",
     );
+});
+
+it("claimHeadingArbitrary reaches both claim heading depths", () => {
+    // Act
+    const samples = fc.sample(claimHeadingArbitrary, {
+        seed: PROPERTY_SEED,
+        numRuns: 300,
+    });
+
+    // Assert
     assert.deepEqual(
         [...new Set(samples.map(({ depth }) => depth))].sort(),
         [2, 3],

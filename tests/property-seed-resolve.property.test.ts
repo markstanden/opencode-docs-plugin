@@ -6,6 +6,7 @@ import fc from "fast-check";
 import { PROPERTY_SEED } from "./property-seed.ts";
 import { resolveSeed } from "./property-seed-resolve.ts";
 
+const OVERFLOW_OVERRIDE = "9".repeat(400);
 const MALFORMED_OVERRIDE_BOUNDARIES = [
     "",
     " ",
@@ -17,12 +18,13 @@ const MALFORMED_OVERRIDE_BOUNDARIES = [
     "1e5",
     "0x10",
     "١٢",
+    OVERFLOW_OVERRIDE,
 ] as const;
 
 /**
  * The documented malformed override domain: the empty string, the documented
- * boundary shapes, and any other string outside the non-negative ASCII digits
- * grammar.
+ * boundary shapes, an all-digit overflow and any other string outside the
+ * safe non-negative ASCII digits grammar.
  */
 const malformedOverrideArbitrary = fc.oneof(
     fc.constant(""),
@@ -48,7 +50,7 @@ function isMalformedOverrideRejected(override: string): boolean {
 }
 
 /**
- * The documented refusal law: an override outside the non-negative ASCII
+ * The documented refusal law: an override outside the safe non-negative ASCII
  * digits grammar throws the documented error.
  */
 it("resolveSeed_ForAnyMalformedOverride_Throws", () => {
@@ -82,6 +84,11 @@ it("malformedOverrideArbitrary reaches every documented malformed boundary", () 
         ),
         true,
         "a non-ASCII override is reached",
+    );
+    assert.equal(
+        samples.includes(OVERFLOW_OVERRIDE),
+        true,
+        "the overflowing all-digit override is reached",
     );
 });
 

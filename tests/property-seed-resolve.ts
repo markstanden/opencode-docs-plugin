@@ -23,10 +23,14 @@ export function resolveSeed(
     random: () => number,
 ): number {
     if (env.PROPERTY_SEED !== undefined) {
-        if (!/^\d+$/u.test(env.PROPERTY_SEED)) {
+        const parsed = Number(env.PROPERTY_SEED);
+        if (
+            !/^\d+$/u.test(env.PROPERTY_SEED) ||
+            !Number.isSafeInteger(parsed)
+        ) {
             throw new Error("PROPERTY_SEED must be a non-negative integer");
         }
-        return Number(env.PROPERTY_SEED);
+        return parsed;
     }
     if (env.CI !== undefined || env.TF_BUILD !== undefined) {
         return PROPERTY_PIN;
