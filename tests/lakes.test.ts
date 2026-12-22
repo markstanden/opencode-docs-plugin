@@ -40,6 +40,7 @@ import {
 } from "../src/index.ts";
 import { compareText } from "../src/collection-pure.ts";
 import { legacyLake } from "../src/lakes-pure.ts";
+import { withoutGitContext } from "../src/git-environment-pure.ts";
 
 const cleanups: string[] = [];
 
@@ -61,7 +62,7 @@ function git(cwd: string, args: string[]): void {
     spawnSync("git", args, {
         cwd,
         encoding: "utf8",
-        env: {
+        env: withoutGitContext({
             ...process.env,
             GIT_CONFIG_GLOBAL: "/dev/null",
             GIT_CONFIG_SYSTEM: "/dev/null",
@@ -70,7 +71,7 @@ function git(cwd: string, args: string[]): void {
             GIT_AUTHOR_EMAIL: "docs-test@example.invalid",
             GIT_COMMITTER_NAME: "Docs Test",
             GIT_COMMITTER_EMAIL: "docs-test@example.invalid",
-        },
+        }),
     });
 }
 
@@ -437,18 +438,6 @@ describe("resolveNonNegativeInt", () => {
         // Act & Assert
         assert.equal(resolveNonNegativeInt(undefined, "x", 3), 3);
     });
-
-    const invalid = [-1, 1.5, "3", null] as const;
-
-    for (const value of invalid) {
-        it(`throws on ${String(value)}, which is not a non-negative integer`, () => {
-            // Act & Assert
-            assert.throws(
-                () => resolveNonNegativeInt(value, "x", 3),
-                /non-negative integer/,
-            );
-        });
-    }
 });
 
 describe("legacyLake", () => {

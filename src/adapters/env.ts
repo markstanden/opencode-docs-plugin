@@ -7,6 +7,8 @@
 
 import { homedir as nodeHomedir } from "node:os";
 
+import { withoutGitContext } from "../git-environment-pure.ts";
+
 /** The environment capability the plugin helpers depend on. */
 export interface Environment {
     /** Read one named environment variable. */
@@ -24,6 +26,15 @@ export interface Environment {
  */
 export function read({ name }: { name: string }): string | undefined {
     return process.env[name];
+}
+
+/**
+ * The process environment without inherited git repository context.
+ *
+ * @returns A copy of `process.env` with git discovery variables removed.
+ */
+export function gitProbeEnvironment(): NodeJS.ProcessEnv {
+    return withoutGitContext(process.env);
 }
 
 /**

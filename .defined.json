@@ -1,5 +1,5 @@
 {
-    "version": "2277dc9ee39d",
+    "version": "6d5532ff4efb",
     "seed": ["editorconfig", "gitattributes", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
@@ -44,7 +44,8 @@
         "pureModules": [
             "src/path-pure.ts",
             "src/collection-pure.ts",
-            "src/lakes-pure.ts"
+            "src/lakes-pure.ts",
+            "src/git-environment-pure.ts"
         ],
         "effects": {
             "scope": ["src/**"],

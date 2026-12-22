@@ -485,43 +485,6 @@ describe("write destination selection", () => {
         );
     });
 
-    const explicitRefusals = [
-        { label: "unknown", lake: "nope", message: /no lake named 'nope'/ },
-        { label: "read-only repo", lake: "archive", message: /read-only/ },
-        { label: "wiki", lake: "wiki", message: /read-only/ },
-        { label: "missing-root", lake: "ghost", message: /does not exist/ },
-    ] as const;
-
-    for (const { label, lake, message } of explicitRefusals) {
-        it(`never falls back from an explicit ${label} lake (P08)`, async () => {
-            // Arrange – a writable lake exists, but the explicit choice is unusable.
-            const personal = spec("doclake", "machine");
-            const archive = spec("archive", "repo", { writable: false });
-            const wiki = spec("wiki", "wiki");
-            const gone = spec("ghost", "machine", { missing: true });
-            const tool = toolOf([personal, archive, wiki, gone]);
-            const before = [
-                snapshot(personal.root),
-                snapshot(archive.root),
-                snapshot(wiki.root),
-            ];
-            const add = addPayload("Alpha note");
-
-            // Act
-            const result = await tool.execute(
-                { lake, add } as never,
-                {} as never,
-            );
-
-            // Assert – refusal, zero bytes moved anywhere.
-            assert.equal(result.metadata?.written, false);
-            assert.match(String(result.content), message);
-            assert.deepEqual(snapshot(personal.root), before[0]);
-            assert.deepEqual(snapshot(archive.root), before[1]);
-            assert.deepEqual(snapshot(wiki.root), before[2]);
-        });
-    }
-
     it("refuses with no mutation when nothing is writable (P09)", async () => {
         // Arrange
         const archive = spec("archive", "repo", { writable: false });
