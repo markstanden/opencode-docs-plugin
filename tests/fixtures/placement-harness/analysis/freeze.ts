@@ -117,7 +117,6 @@ export interface FreezeInput {
     frozen: boolean;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * SHA-256 of exact text bytes.
  * @param text The text.
@@ -137,7 +136,6 @@ export interface ServedDescription {
     sha256: string;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Extract the served description of one tool from a provider request body.
  *
@@ -166,7 +164,6 @@ export function deliveredToolDescription(
     return { problem: `delivery request body does not serve tool ${toolName}` };
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Read one served tool's description.
  * @param entry The request body's tool entry.
@@ -197,7 +194,6 @@ function servedDescription(
     };
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Check one arm's registration against what the provider was served.
  * @param arm The arm identity.
@@ -219,7 +215,6 @@ function armProblems(arm: FrozenArm): string[] {
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Decide whether the experiment may be frozen.
  *
@@ -271,7 +266,6 @@ export function freezeExperiment(input: FreezeInput): FreezeOutcome {
     };
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The inventory preconditions.
  * @param inventories The declared directory inventories.
@@ -297,7 +291,6 @@ function inventoryProblems(inventories: readonly FrozenInventory[]): string[] {
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The start/existing-freeze preconditions.
  * @param input The freeze input.
@@ -316,7 +309,6 @@ function stateProblems(input: FreezeInput): string[] {
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The arm-set preconditions: at least two distinct arms, clean, delivered as
  * registered, and not serving identical descriptions.
@@ -346,7 +338,6 @@ function armSetProblems(arms: readonly FrozenArm[]): string[] {
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The run-identity preconditions.
  * @param input The freeze input.
@@ -359,7 +350,6 @@ function identityProblems(input: FreezeInput): string[] {
     ];
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The image, CLI and measurement identity checks.
  * @param input The freeze input.
@@ -382,7 +372,6 @@ function requiredIdentities(input: FreezeInput): string[] {
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The ceiling and stopping-rule checks.
  * @param ceilings The declared ceilings, when present.
@@ -403,7 +392,6 @@ function ruleProblems(
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The immutable-input preconditions.
  * @param files The hashed inputs.
@@ -461,7 +449,6 @@ export interface FreezeObservation {
     sourceRevision: string;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Why a freeze cannot authorise new spend, or null when it can.
  * @param record The recorded freeze, or undefined when absent.
@@ -484,7 +471,6 @@ export function spendFreezeProblem(
 }
 
 /** The inventory requirement, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function inventoryRefusal(record: FreezeRecord): string | null {
     return Array.isArray(record.inventories) && record.inventories.length > 0
         ? null
@@ -492,7 +478,6 @@ function inventoryRefusal(record: FreezeRecord): string | null {
 }
 
 /** The ceiling requirement, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function ceilingRefusal(
     ceilings: { trial: number; judge: number } | null,
 ): string | null {
@@ -509,14 +494,12 @@ function ceilingRefusal(
 }
 
 /** The image requirement, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function imageRefusal(imageId: string): string | null {
     return imageId.trim() === ""
         ? "the freeze carries no container image identity"
         : null;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Compare observed inputs with the frozen record, including directory
  * inventories in both directions so an added input is caught too.
@@ -562,7 +545,6 @@ export function verifyFreeze(
     return problems;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Compare every declared directory inventory with what is present.
  * @param frozen The recorded inventories.

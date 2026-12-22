@@ -20,7 +20,6 @@ const replaced = source.replace(
         `${before}${JSON.stringify(description)}${after}`,
 );
 writeFileSync(file, replaced, "utf8");
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const hash = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 console.log(
     `arm ${arm}: description replaced (${[...description].length} chars, ${hash(description)})`,

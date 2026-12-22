@@ -72,7 +72,6 @@ const CONTAINER_LOGS = join(ROOT, "logs/containers");
 const MEASUREMENT = join(ROOT, "measurement");
 
 const argv = process.argv.slice(2);
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const flag = (name: string): string | undefined =>
     argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined;
 const dryRun = argv.includes("--dry-run");
@@ -98,7 +97,6 @@ const writeJson = (path: string, value: unknown): void =>
     writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 
 /** A plain JSON object, or null when the value is not one. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const plainRecord = (value: unknown): Record<string, unknown> | null =>
     typeof value === "object" && value !== null && !Array.isArray(value)
         ? (value as Record<string, unknown>)
@@ -246,7 +244,6 @@ const premiseProblems = (): string[] => {
     });
 };
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const armPaths = (arm: string) => {
     const letter = arm.toLowerCase();
     return {
@@ -261,7 +258,6 @@ const armPaths = (arm: string) => {
     };
 };
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const resultDir = (slot: ScheduleSlot) => {
     const { base } = armPaths(slot.arm);
     return join(base, "results", slot.stamp, slot.scenario);
@@ -335,7 +331,6 @@ const updateAttempt = (
 const containerRunObserved = (logPath: string): boolean =>
     /^\S+ run(?:\s|$)/m.test(readText(logPath));
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const usableRun = (meta: unknown): boolean => {
     if (typeof meta !== "object" || meta === null) return false;
     const value = meta as Record<string, unknown>;
@@ -407,7 +402,6 @@ const premiseBlock = (slot: ScheduleSlot, boundary: string) => {
 };
 
 /** Pair-level schedule defects. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const pairProblems = () => {
     const problems = [];
     for (let index = 0; index < slots.length; index += 2) {
@@ -820,7 +814,6 @@ const resolveJudge = (base: string) =>
     );
 
 /** The terminal status of one judge attempt. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const judgeStatusOf = (
     judgement: Record<string, unknown> | null,
     resolution: Record<string, unknown> | null,
@@ -830,12 +823,10 @@ const judgeStatusOf = (
 };
 
 /** The first defined value, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const firstValue = (...values: unknown[]): unknown =>
     values.find((value) => value !== undefined && value !== null) ?? null;
 
 /** A nested object field, or an empty record. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const nested = (value: unknown): Record<string, unknown> =>
     typeof value === "object" && value !== null
         ? (value as Record<string, unknown>)
@@ -1016,7 +1007,6 @@ function attemptRecordFactsOf(dir: string): {
 }
 
 /** The unsettled judge claims naming one slot. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function unresolvedClaimNamesOf(
     claims: readonly BudgetClaim[],
     slot: ScheduleSlot,

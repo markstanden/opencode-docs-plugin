@@ -69,31 +69,26 @@ export interface ClaimIdentity {
 }
 
 /** Whether a value is a plain JSON object. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The claim filename for one index. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function claimFileName(kind: BudgetKind, index: number): string {
     return `${kind}-${String(index).padStart(4, "0")}.claim`;
 }
 
 /** The key lock filename for one logical attempt. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function keyLockName(kind: BudgetKind, key: string): string {
     return `${kind}-key-${createHash("sha256").update(key, "utf8").digest("hex").slice(0, 16)}.lock`;
 }
 
 /** The directory holding one kind's claims. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function claimDir(root: string, kind: BudgetKind): string {
     return join(root, kind);
 }
 
 /** A recognised claim state, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function claimStateOf(value: unknown): ClaimState | null {
     if (value === "reserved" || value === "spawned" || value === "closed") {
         return value;
@@ -102,13 +97,11 @@ function claimStateOf(value: unknown): ClaimState | null {
 }
 
 /** A string field, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function stringOrNull(value: unknown): string | null {
     return typeof value === "string" ? value : null;
 }
 
 /** Parse one claim file, or null when its bytes are unusable. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function claimOf(
     kind: BudgetKind,
     index: number,
@@ -265,7 +258,6 @@ function createClaim(
     }
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Serialise one claim record.
  * @param claim The claim.
@@ -397,7 +389,6 @@ export function claimUsage(root: string, kind: BudgetKind): ClaimUsage {
     };
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Classify a claim that has not closed, for a restart decision. A reservation
  * that never spawned is `unresolved`; a spawned call with no terminal record

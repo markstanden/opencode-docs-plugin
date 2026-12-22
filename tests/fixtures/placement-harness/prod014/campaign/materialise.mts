@@ -35,7 +35,6 @@ if (!target) {
     process.exit(2);
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const sha256 = (body: Uint8Array | string): string =>
     createHash("sha256").update(body).digest("hex");
 
@@ -98,7 +97,6 @@ function activeSources(): Record<string, Buffer> {
 }
 
 /** Verify or regenerate the checked source snapshot. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function snapshotOf(
     sources: Record<string, Uint8Array | string>,
 ): Record<string, string> {

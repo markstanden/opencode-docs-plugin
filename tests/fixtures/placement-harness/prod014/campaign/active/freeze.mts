@@ -21,7 +21,6 @@ const STOPPING_RULES = [
 
 const hash = (path: string): string =>
     createHash("sha256").update(readFileSync(path)).digest("hex");
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const hashText = (text: string): string =>
     createHash("sha256").update(text, "utf8").digest("hex");
 const git = (repo: string, ...args: string[]): string =>
@@ -398,7 +397,6 @@ if (
     identities.arms.B.surfaces.nativeHash
 )
     problems.push("A and B descriptions are identical");
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const sameModel = (served: unknown): boolean =>
     served === MODEL || MODEL.endsWith(`/${String(served)}`);
 if (
@@ -422,7 +420,6 @@ if (problems.length > 0) {
     process.exit(1);
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const armFreeze = (letter: "a" | "b") => {
     const record = identities.arms[letter === "a" ? "A" : "B"];
     return {

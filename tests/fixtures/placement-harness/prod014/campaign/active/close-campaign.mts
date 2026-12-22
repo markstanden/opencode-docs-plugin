@@ -67,7 +67,6 @@ const ledger = (entry: Record<string, unknown>): void =>
         `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`,
     );
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const caseDir = (slot: {
     arm: string;
     stamp: string;
@@ -133,19 +132,16 @@ function usageOf(path: string): Usage {
 }
 
 /** Zero token fields, for a successful trail with no steps. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function emptyTokens(): TokenFields {
     return { input: 0, output: 0, reasoning: 0, cacheRead: 0 };
 }
 
 /** An empty, successful trail: zero steps and zero tokens. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function emptyUsage(): Usage {
     return { steps: 0, tokens: emptyTokens(), malformed: false };
 }
 
 /** Read one trail's step count and per-field token samples. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function tokensFromTrail(text: string): {
     steps: number;
     tokens: TokenFields;
@@ -184,7 +180,6 @@ function tokensFromTrail(text: string): {
 }
 
 /** One token total per field, or null when any observation omitted it. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function summedTokens(fields: TokenSamples): TokenFields {
     const sum = (values: (number | null)[]): number | null => {
         if (values.length === 0 || values.includes(null)) return null;
@@ -199,7 +194,6 @@ function summedTokens(fields: TokenSamples): TokenFields {
 }
 
 /** One parsed trail line, or undefined when it is not JSON. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function parseTrailLine(line: string): Record<string, unknown> | undefined {
     try {
         const value: unknown = JSON.parse(line);
@@ -211,7 +205,6 @@ function parseTrailLine(line: string): Record<string, unknown> | undefined {
 }
 
 /** Record one step's token fields, keeping a missing field explicit. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function pushTokenSample(fields: TokenSamples, tokens: unknown): void {
     const value =
         typeof tokens === "object" && tokens !== null
@@ -238,7 +231,6 @@ function objectOrNull(path: string): Record<string, unknown> | null {
 }
 
 /** The recorded terminal status, narrowed to the accounting vocabulary. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function attemptStatus(
     judgement: Record<string, unknown> | null,
     meta: Record<string, unknown> | null,
@@ -276,7 +268,6 @@ function judgeAttemptOf(dir: string): JudgeAttempt & { readProblem?: string } {
 }
 
 /** One attempt's recorded duration, or null. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function durationOf(meta: Record<string, unknown> | null): number | null {
     return meta !== null && typeof meta.durationMs === "number"
         ? meta.durationMs
@@ -284,7 +275,6 @@ function durationOf(meta: Record<string, unknown> | null): number | null {
 }
 
 /** The selection facts one attempt records: packet, class and completion. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function attemptEvidenceOf(
     meta: Record<string, unknown> | null,
     judgement: Record<string, unknown> | null,
@@ -324,7 +314,6 @@ interface JournalInput {
 }
 
 /** The add declaration of one journal input, when present. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function addInputOf(value: unknown): JournalInput["add"] {
     if (typeof value !== "object" || value === null) return undefined;
     const add = value as Record<string, unknown>;
@@ -335,7 +324,6 @@ function addInputOf(value: unknown): JournalInput["add"] {
 }
 
 /** One journal input, validated field by field. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function journalInputOf(value: unknown): JournalInput {
     if (typeof value !== "object" || value === null) return {};
     const input = value as Record<string, unknown>;
@@ -349,7 +337,6 @@ function journalInputOf(value: unknown): JournalInput {
 }
 
 /** One attributed operation, rendered for a human-review packet. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function operationSummary(entry: Record<string, unknown>): string {
     const input = journalInputOf(entry.input);
     const target = input.read ?? input.add?.path ?? "";
@@ -358,7 +345,6 @@ function operationSummary(entry: Record<string, unknown>): string {
 }
 
 /** The human-readable verb of one journal input. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function operationVerb(input: JournalInput, target: string): string {
     if (input.add) return `${input.add.mode ?? "write"} ${target}`;
     if (input.read) return `read ${target}`;
@@ -367,7 +353,6 @@ function operationVerb(input: JournalInput, target: string): string {
 }
 
 /** Whether a judgement or its resolution is usable. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function isUsableJudgement(
     judgement: Record<string, unknown> | null,
     resolution: Record<string, unknown> | null,
@@ -376,18 +361,15 @@ function isUsableJudgement(
 }
 
 /** The status an attempt without a judgement reports. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function startedStatus(meta: Record<string, unknown> | null): AttemptStatus {
     return meta?.status === "started" ? "started" : "unknown";
 }
 
 /** Whether one slot has a usable judge attempt. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const hasUsableJudgement = (slot: SlotObservation): boolean =>
     slot.judgeAttempts.some((attempt) => attempt.status === "judged");
 
 /** Pairs whose two recorded slots both carry a usable judgement. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function completedPairsOf(observations: SlotObservation[]): number {
     const byPair = new Map<string, SlotObservation[]>();
     for (const slot of observations) {
@@ -408,7 +390,6 @@ function completedPairsOf(observations: SlotObservation[]): number {
     return complete;
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * A catalogue estimate, or null when any subtotal is unknown. An unknown is
  * never coerced to zero.
@@ -570,7 +551,6 @@ function selectedAttemptOf(
 }
 
 /** The checked-evidence problems one recorded selection carries. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function selectionProblemTexts(
     selection: Record<string, unknown>,
     slot: ScheduleSlot,
@@ -590,7 +570,6 @@ function selectionProblemTexts(
 }
 
 /** The selection facts each recorded attempt carries. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function attemptFactsOf(
     attempts: readonly JudgeAttempt[],
 ): Record<string, SelectionAttempt> {

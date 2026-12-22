@@ -96,7 +96,6 @@ const POLICY = {
 };
 
 /** Read one request body as a JSON object. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 async function bodyOf(
     request: IncomingMessage,
 ): Promise<Record<string, unknown>> {
@@ -115,7 +114,6 @@ async function bodyOf(
 }
 
 /** Write one JSON response. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function jsonResponse(
     response: ServerResponse,
     status: number,
@@ -126,7 +124,6 @@ function jsonResponse(
 }
 
 /** Stream one chat completion as server-sent events. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function streamCompletion(
     response: ServerResponse,
     model: unknown,
@@ -161,7 +158,6 @@ function streamCompletion(
 }
 
 /** Serve one non-streaming chat completion. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function plainCompletion(
     response: ServerResponse,
     model: unknown,
@@ -184,7 +180,6 @@ function plainCompletion(
 }
 
 /** Serve one scripted chat completion, or a retryable failure. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function serveChat(
     response: ServerResponse,
     body: Record<string, unknown>,
@@ -261,7 +256,6 @@ async function startProvider(plan: Served[]): Promise<Provider> {
     };
 }
 
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const sha256 = (body: string | Buffer): string =>
     createHash("sha256").update(body).digest("hex");
 
@@ -356,7 +350,6 @@ function sourceRepo(root: string): string {
 }
 
 /** The loopback overlay that redirects the judge route. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function overlay(port: number, providerBody?: Record<string, unknown>): string {
     return JSON.stringify({
         providers: {
@@ -384,7 +377,6 @@ function metaAt(dir: string): Record<string, unknown> {
 }
 
 /** Whether a packet identity is a recorded SHA-256. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function recordedPacket(meta: Record<string, unknown>): string | null {
     return typeof meta.packetSha256 === "string" &&
         /^[0-9a-f]{64}$/.test(meta.packetSha256)
@@ -393,7 +385,6 @@ function recordedPacket(meta: Record<string, unknown>): string | null {
 }
 
 /** Whether the metadata proves a complete final response. */
-// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function recordedComplete(meta: Record<string, unknown>): boolean | null {
     const completion =
         typeof meta.completion === "object" && meta.completion !== null
