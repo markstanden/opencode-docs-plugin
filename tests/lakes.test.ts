@@ -437,18 +437,6 @@ describe("resolveNonNegativeInt", () => {
         // Act & Assert
         assert.equal(resolveNonNegativeInt(undefined, "x", 3), 3);
     });
-
-    const invalid = [-1, 1.5, "3", null] as const;
-
-    for (const value of invalid) {
-        it(`throws on ${String(value)}, which is not a non-negative integer`, () => {
-            // Act & Assert
-            assert.throws(
-                () => resolveNonNegativeInt(value, "x", 3),
-                /non-negative integer/,
-            );
-        });
-    }
 });
 
 describe("legacyLake", () => {

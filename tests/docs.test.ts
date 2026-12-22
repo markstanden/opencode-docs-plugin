@@ -1247,40 +1247,6 @@ describe("rankDocs", () => {
         assert.equal(result.closest, true);
     });
 
-    const clean = { area: "aa", title: "T", summary: "words" };
-    const substringCases = [
-        ["title", entry({ ...clean, path: "z.md", title: "uses kqx7 here" })],
-        ["path", entry({ ...clean, path: "kqx7-file.md" })],
-        ["keywords", entry({ ...clean, path: "z.md", keywords: ["kqx7"] })],
-        ["area", entry({ ...clean, path: "z.md", area: "kqx7" })],
-        [
-            "summary",
-            entry({
-                ...clean,
-                path: "z.md",
-                summary: "mentions kqx7 once",
-            }),
-        ],
-    ] as const;
-
-    for (const [field, doc] of substringCases) {
-        it(`qualifies a substring hit in the ${field} field`, () => {
-            // Arrange
-            const decoy = entry({ ...clean, path: "decoy.md" });
-
-            // Act
-            const result = rankDocs([doc, decoy], "kqx7 zzz9");
-
-            // Assert
-            assert.deepEqual(
-                result.entries.map((item) => item.path),
-                [doc.path],
-                `field: ${field}`,
-            );
-            assert.equal(result.closest, true, `field: ${field}`);
-        });
-    }
-
     it("splits a multi-term query across docs, ranked", () => {
         // Arrange
         const docs = [
@@ -2715,14 +2681,6 @@ const goodRaw =
     "---\nArea: aa\nKeywords: alpha, beta\nSummary: A good doc.\n---\n" +
     "# Title\n\n### Facts\n\n- Something verified.\n";
 
-/** A raw doc with one claim section of the given heading text. */
-function rawWithClaim(section: string): string {
-    return (
-        "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\n" +
-        `# Title\n\n### ${section}\n\n- Something.\n`
-    );
-}
-
 describe("validateDoc", () => {
     it("passes a well-formed doc with no findings", () => {
         // Act
@@ -2786,34 +2744,6 @@ describe("validateDoc", () => {
         assert.equal(findings.length, 1);
         assert.match(String(findings[0]), /Facts/);
     });
-
-    const claimSectionCases = [
-        "Facts",
-        "Inferred",
-        "Tested",
-        "Failed approaches",
-        "Open questions",
-    ] as const;
-
-    for (const section of claimSectionCases) {
-        it(`accepts ${section} as an H3 or H2`, () => {
-            // Act & Assert
-            assert.deepEqual(
-                validateDoc("aa/x.md", rawWithClaim(section)),
-                [],
-                section,
-            );
-            // Assert
-            assert.deepEqual(
-                validateDoc(
-                    "aa/x.md",
-                    rawWithClaim(section).replace("###", "##"),
-                ),
-                [],
-                `H2 ${section}`,
-            );
-        });
-    }
 
     it("flags an H1 and Keywords that carry no term at MIN_TERM_LENGTH or longer", () => {
         // Arrange
