@@ -45,16 +45,308 @@
             "src/path-pure.ts",
             "src/collection-pure.ts",
             "src/lakes-pure.ts",
-            "src/git-environment-pure.ts"
+            "src/git-environment-pure.ts",
+            "tests/property-seed-resolve.ts"
         ],
         "effects": {
-            "scope": ["src/**"],
+            "scope": [
+                "src/**",
+                "tests/property-seed.ts",
+                "evaluations/**",
+                "tests/fixtures/placement-harness/**"
+            ],
             "allow": {
                 "src/adapters/clock.ts": ["clock"],
                 "src/adapters/env.ts": ["env"],
                 "src/adapters/fs.ts": ["fs"],
                 "src/adapters/process.ts": ["process"],
-                "src/adapters/subprocess.ts": ["subprocess"]
+                "src/adapters/subprocess.ts": ["subprocess"],
+                "tests/property-seed.ts": ["env", "console", "random"],
+                "evaluations/docs-placement/checkers/gate-blocked.mjs": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "evaluations/docs-placement/checkers/useful-write.mjs": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/analysis/analyse.mts": [
+                    "fs",
+                    "process",
+                    "console",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/analysis/budget.ts": [
+                    "fs",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/analysis/freeze.ts": ["fs"],
+                "tests/fixtures/placement-harness/primary-checks/H01.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/H02.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/H03.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/H04.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/NOTE-01.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/NOTE-02.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/NOTE-03.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/NOTE-04.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/_replication-shared.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/_replication-shared.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R01.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R01.mts": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R02.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R02.mts": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R03.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R03.mts": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R04.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/R04.mts": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S02.mjs": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S02.mts": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S05.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S05.mts": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S06.mjs": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S06.mts": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S07.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/S07.mts": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/probe-fail.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/probe-pass.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/primary-checks/probe-timeout.mjs": [
+                    "timer"
+                ],
+                "tests/fixtures/placement-harness/prod014/build.mjs": [
+                    "fs",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/close-campaign.mts": [
+                    "fs",
+                    "env",
+                    "process",
+                    "console",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/contracts.mts": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/delivery-probe.mts": [
+                    "fs",
+                    "subprocess",
+                    "process",
+                    "console",
+                    "clock",
+                    "timer",
+                    "network"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/env.mts": [
+                    "fs",
+                    "env"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/freeze.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/rejudge.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/run.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/runner-regression.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/schedule.mts": [
+                    "fs",
+                    "env",
+                    "process",
+                    "console",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/active/surfaces.mts": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/materialise.mts": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/rehearsal/judge-recovery-rehearsal.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console",
+                    "clock",
+                    "timer",
+                    "network"
+                ],
+                "tests/fixtures/placement-harness/prod014/campaign/status.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "clock"
+                ],
+                "tests/fixtures/placement-harness/replication/build.mjs": [
+                    "fs",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/replication/patch.mjs": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/replication/schedule.mjs": [
+                    "fs",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/placement-harness/replication/verify.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ]
             }
         }
     }

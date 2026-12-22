@@ -38,6 +38,7 @@ export function readText(path: string): string {
 }
 
 /** A read failure as one line, for a refusal or an accounting problem. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function errorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }

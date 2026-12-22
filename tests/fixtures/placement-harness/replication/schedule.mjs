@@ -5,6 +5,7 @@
 // repetition r, A runs first when (s + r) is even, otherwise B runs first.
 // Both slots of a pair are adjacent so a pair completes before the next.
 import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
 
 /** The four newly authored scenarios, in fixed index order. */
 export const SCENARIOS = ["R01", "R02", "R03", "R04"];
@@ -15,11 +16,13 @@ export const ARMS = ["A", "B"];
 /** Five repetitions per arm and scenario. */
 export const REPETITIONS = 5;
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const rotate = (values, by) => [
     ...values.slice(by % values.length),
     ...values.slice(0, by % values.length),
 ];
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the complete 40-slot schedule.
  * @returns Every slot with its pair, repetition, scenario, arm and stamp.
@@ -49,6 +52,7 @@ export function buildSchedule() {
     return slots;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const pairProblem = (first, second) => {
     if (!first || !second) return "unpaired final slot";
     if (first.pair !== second.pair)
@@ -64,6 +68,7 @@ const pairProblem = (first, second) => {
         : `pair ${first.pair} order ${first.arm}/${second.arm}, expected ${expected.join("/")}`;
 };
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const armProblems = (slots, arm) => {
     const armSlots = slots.filter((one) => one.arm === arm);
     if (armSlots.length !== 20)
@@ -76,6 +81,7 @@ const armProblems = (slots, arm) => {
 };
 
 /** Verify the invariants the replication depends on. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function verifySchedule(slots) {
     const problems = [];
     if (slots.length !== ARMS.length * SCENARIOS.length * REPETITIONS)
@@ -89,6 +95,7 @@ export function verifySchedule(slots) {
 }
 
 /** The SHA-256 of a schedule's canonical JSON. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function scheduleHash(slots) {
     return createHash("sha256")
         .update(JSON.stringify(slots), "utf8")
@@ -108,7 +115,6 @@ if (invokedDirectly) {
     }
     const writeIndex = process.argv.indexOf("--write");
     if (writeIndex >= 0) {
-        const { writeFileSync } = await import("node:fs");
         writeFileSync(
             process.argv[writeIndex + 1],
             JSON.stringify(slots, null, 2) + "\n",

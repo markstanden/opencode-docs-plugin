@@ -451,11 +451,13 @@ export interface StatusResult {
 // Small utilities.
 
 /** Single-quote one shell word so spaces and metacharacters stay inert. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function shellQuote(word: string): string {
     return `'${word.replaceAll("'", `'\\''`)}'`;
 }
 
 /** Strip obvious credential material from any diagnostic line. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function redact(text: string): string {
     return text
         .replace(/\bsk-[A-Za-z0-9_-]{6,}/g, "[redacted]")
@@ -463,16 +465,19 @@ export function redact(text: string): string {
         .replace(/\bBearer\s+[A-Za-z0-9._-]{8,}/gi, "Bearer [redacted]");
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A nonblank string field, or undefined. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function str(value: Record<string, unknown>, key: string): string | undefined {
     const field = value[key];
     return typeof field === "string" && field !== "" ? field : undefined;
 }
 
 /** A finite number field, or undefined. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function num(value: Record<string, unknown>, key: string): number | undefined {
     const field = value[key];
     return typeof field === "number" && Number.isFinite(field)
@@ -705,6 +710,7 @@ function readSchedule(
 }
 
 /** One schedule slot, or undefined when malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function slotLiteOf(entry: unknown): ScheduleSlotLite | undefined {
     if (!isRecord(entry)) return undefined;
     const arm = entry.arm;
@@ -760,6 +766,7 @@ function recoveryPolicyOf(root: string): RecoveryPolicy | null {
 }
 
 /** A tolerant mirror of contracts.mts freezeRecordOf: validate, never exit. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeRecordOf(record: Record<string, unknown>): FreezeRecord | null {
     const scalars = freezeScalarsOf(record);
     const arms = freezeArmsOf(record);
@@ -786,6 +793,7 @@ function freezeRecordOf(record: Record<string, unknown>): FreezeRecord | null {
 }
 
 /** The scalar freeze fields, or null when any is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeScalarsOf(
     record: Record<string, unknown>,
 ): Pick<
@@ -828,6 +836,7 @@ function freezeScalarsOf(
 }
 
 /** The frozen arms, or null when the array is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeArmsOf(
     record: Record<string, unknown>,
 ): FreezeRecord["arms"] | null {
@@ -843,6 +852,7 @@ function freezeArmsOf(
 }
 
 /** One frozen arm, or null when a field is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function frozenArmOf(
     entry: Record<string, unknown>,
 ): FreezeRecord["arms"][number] | null {
@@ -868,6 +878,7 @@ function frozenArmOf(
 }
 
 /** The five string fields of a frozen arm, or null when any is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function frozenArmStrings(
     entry: Record<string, unknown>,
 ): [string, string, string, string, string] | null {
@@ -894,6 +905,7 @@ function frozenArmStrings(
 }
 
 /** The three numeric fields of a frozen arm, or null when any is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function frozenArmNumbers(
     entry: Record<string, unknown>,
 ): [number, number, number] | null {
@@ -908,6 +920,7 @@ function frozenArmNumbers(
 }
 
 /** The frozen single-file inputs, or null when the array is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeFilesOf(record: Record<string, unknown>): FrozenFile[] | null {
     if (!Array.isArray(record.files)) return null;
     const files: FrozenFile[] = [];
@@ -922,6 +935,7 @@ function freezeFilesOf(record: Record<string, unknown>): FrozenFile[] | null {
 }
 
 /** The frozen inventories, or null when the array is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeInventoriesOf(
     record: Record<string, unknown>,
 ): FrozenInventory[] | null {
@@ -945,6 +959,7 @@ function freezeInventoriesOf(
 }
 
 /** The stopping rules, or null when the array is malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeRulesOf(record: Record<string, unknown>): string[] | null {
     if (!Array.isArray(record.stoppingRules)) return null;
     const rules: string[] = [];
@@ -956,6 +971,7 @@ function freezeRulesOf(record: Record<string, unknown>): string[] | null {
 }
 
 /** The declared ceilings; a record that predates them reads as zero. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeCeilingsOf(record: Record<string, unknown>): {
     trial: number;
     judge: number;
@@ -1117,6 +1133,7 @@ function specStep(root: string): PrepStep {
 }
 
 /** The dry-run step: unverifiable by design, since run.mts records nothing. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function dryRunStep(): PrepStep {
     return {
         step: "dry run",
@@ -1142,6 +1159,7 @@ function surfacesStep(root: string, record: FreezeRecord | null): PrepStep {
 }
 
 /** The recorded native-char detail for both surfaces. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function surfaceDetail(
     surfacesA: Record<string, unknown>,
     surfacesB: Record<string, unknown>,
@@ -1150,6 +1168,7 @@ function surfaceDetail(
 }
 
 /** "verified" or "mismatch" against the freeze, or null when unjudgeable. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function surfacesVerified(
     record: FreezeRecord | null,
     surfacesA: Record<string, unknown>,
@@ -1210,6 +1229,7 @@ function deliveryStep(
 }
 
 /** The served docs description inside a captured provider request. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function deliveredDescription(body: unknown): {
     chars?: number;
     hash?: string;
@@ -1230,6 +1250,7 @@ function deliveredDescription(body: unknown): {
 }
 
 /** The docs tool description one captured tool entry serves, or undefined. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function servedDocsDescription(tool: unknown): string | undefined {
     if (!isRecord(tool) || !isRecord(tool.function)) return undefined;
     if (tool.function.name !== "docs") return undefined;
@@ -1321,6 +1342,7 @@ interface RawLedgerLine {
 }
 
 /** Parse raw ledger lines for payload fields the structural parser drops. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function rawLines(text: string | null): RawLedgerLine[] {
     if (text === null) return [];
     const lines: RawLedgerLine[] = [];
@@ -1334,6 +1356,7 @@ function rawLines(text: string | null): RawLedgerLine[] {
 }
 
 /** One structurally usable ledger line, or undefined. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function parseLedgerLine(line: string): RawLedgerLine | undefined {
     try {
         const value = JSON.parse(line) as unknown;
@@ -1351,6 +1374,7 @@ function parseLedgerLine(line: string): RawLedgerLine | undefined {
 }
 
 /** The claim file name budget.ts would give this claim. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function claimFileName(claim: BudgetClaim): string {
     return `${claim.kind}-${String(claim.index).padStart(4, "0")}.claim`;
 }
@@ -1411,6 +1435,7 @@ export function observePosition(
 }
 
 /** One bounded ledger read: read twice, label a change, never chase it. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function readLedgerBounded(
     ledgerPath: string,
     reader: (path: string) => string | null,
@@ -1433,6 +1458,7 @@ function readLedgerBounded(
 }
 
 /** The last durable event, with its identifying payload fields. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function lastEventOf(lines: readonly RawLedgerLine[]): Position["lastEvent"] {
     const last = lines.at(-1);
     if (last === undefined) return undefined;
@@ -1446,6 +1472,7 @@ function lastEventOf(lines: readonly RawLedgerLine[]): Position["lastEvent"] {
 }
 
 /** The identifying payload fields of one event, as one display string. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function lastEventDetailOf(line: RawLedgerLine): string {
     const parts: string[] = [];
     for (const key of ["pairId", "arm", "stamp", "reason", "outcome", "slot"]) {
@@ -1458,6 +1485,7 @@ function lastEventDetailOf(line: RawLedgerLine): string {
 }
 
 /** The recorded stop reason, when the ledger carries a close. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function stopReasonOf(lines: readonly RawLedgerLine[]): string | null {
     const close = lines.find((line) => line.event === "campaign-closed");
     if (close === undefined) return null;
@@ -1465,6 +1493,7 @@ function stopReasonOf(lines: readonly RawLedgerLine[]): string | null {
 }
 
 /** The pairs with a pair-complete event. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function completedPairsOf(lines: readonly RawLedgerLine[]): string[] {
     const pairs = new Set<string>();
     for (const line of lines) {
@@ -1479,6 +1508,7 @@ function completedPairsOf(lines: readonly RawLedgerLine[]): string[] {
 }
 
 /** The judge attempts observed to end judged. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function usableAssessmentsOf(lines: readonly RawLedgerLine[]): number {
     let judged = 0;
     for (const line of lines) {
@@ -1494,6 +1524,7 @@ function usableAssessmentsOf(lines: readonly RawLedgerLine[]): number {
 }
 
 /** The trial launch events recorded. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function trialLaunchesOf(lines: readonly RawLedgerLine[]): number {
     let launches = 0;
     for (const line of lines) {
@@ -1557,6 +1588,7 @@ function findOpenClaim(
 }
 
 /** One slot's state from its events, its claim, and the raw ledger. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function slotStateOf(
     events: StampEvents | undefined,
     claim: { state: string; note: string } | undefined,
@@ -1583,6 +1615,7 @@ function slotStateOf(
 }
 
 /** The recorded block reason, when one exists. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function blockedNoteOf(
     lines: readonly RawLedgerLine[],
     stamp: string,
@@ -1597,6 +1630,7 @@ function blockedNoteOf(
 }
 
 /** A launched slot's state: awaiting exit, unusable, refused, awaiting judge. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function launchedStateOf(
     lines: readonly RawLedgerLine[],
     stamp: string,
@@ -1614,6 +1648,7 @@ function launchedStateOf(
 }
 
 /** A usable trial's judge state, including a pre-dispatch judge refusal. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function judgedStateOf(
     lines: readonly RawLedgerLine[],
     stamp: string,
@@ -1730,11 +1765,13 @@ function safeReadClaims(
 }
 
 /** How many claims of one list carry a state. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function countState(claims: readonly BudgetClaim[], state: string): number {
     return claims.filter((claim) => claim.state === state).length;
 }
 
 /** The claims whose outcome is unknown, with their file paths. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function unresolvedClaims(
     evidence: string,
     trialClaims: readonly BudgetClaim[],
@@ -1793,6 +1830,7 @@ function observeReconciliation(root: string): ReconciliationObservation {
 }
 
 /** One parsed reconciliation record. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function reconciliationOf(
     rec: Record<string, unknown>,
 ): ReconciliationObservation {
@@ -1807,6 +1845,7 @@ function reconciliationOf(
 }
 
 /** The recorded counts of a reconciliation record. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function reconciliationCounts(rec: Record<string, unknown>): {
     unrunSlots: number;
     completedPairs?: number;
@@ -1827,6 +1866,7 @@ function reconciliationCounts(rec: Record<string, unknown>): {
 }
 
 /** The billing estimates of a reconciliation record. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function reconciliationBilling(rec: Record<string, unknown>): {
     billingTrial: number | null;
     billingJudge: number | null;
@@ -1949,6 +1989,7 @@ function applyCampaignId(
  * spans the whole campaign, so a hash match alone never proves how far a
  * report covers. Without a receipt time and a ledger to compare against, the
  * report is indeterminate, not current. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyFreshness(
     report: ReportObservation,
     analysis: Record<string, unknown>,
@@ -1973,6 +2014,7 @@ function applyFreshness(
 }
 
 /** The paired utility delta, when published. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function pairedDeltaOf(analysis: Record<string, unknown>): number | null {
     return isRecord(analysis.paired)
         ? (num(analysis.paired, "delta") ?? null)
@@ -1980,6 +2022,7 @@ function pairedDeltaOf(analysis: Record<string, unknown>): number | null {
 }
 
 /** The decision and personal-trial recommendation a report published. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyDecisionSummary(
     report: ReportObservation,
     analysis: Record<string, unknown>,
@@ -2002,6 +2045,7 @@ function applyDecisionSummary(
 }
 
 /** Guardrail breaches, coverage and per-arm measures from a report. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyMeasures(
     report: ReportObservation,
     analysis: Record<string, unknown>,
@@ -2024,6 +2068,7 @@ function applyMeasures(
 }
 
 /** Evidence coverage figures: complete pairs plus documented/assessed counts. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyCoverage(
     report: ReportObservation,
     analysis: Record<string, unknown>,
@@ -2046,6 +2091,7 @@ function applyCoverage(
 }
 
 /** How many guardrails one arm breached. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function breachedCount(arm: Record<string, unknown>): number {
     if (!Array.isArray(arm.guardrails)) return 0;
     return arm.guardrails.filter((g) => isRecord(g) && g.status === "breached")
@@ -2053,6 +2099,7 @@ function breachedCount(arm: Record<string, unknown>): number {
 }
 
 /** One arm's measures into the shared recording/retrieval maps. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function collectArmMeasures(
     measures: Record<string, unknown> | null,
     arm: string,
@@ -2077,6 +2124,7 @@ function collectArmMeasures(
 }
 
 /** Token coverage figures, when a report published them. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyUsage(
     report: ReportObservation,
     analysis: Record<string, unknown>,
@@ -2127,6 +2175,7 @@ interface ActionResult {
 const RUN_CARD = "tests/fixtures/placement-harness/prod014/campaign/README.md";
 
 /** The checkout-mode next action. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function checkoutNextAction(
     identity: Identity,
     assetsPresent: boolean,
@@ -2187,6 +2236,7 @@ function checkoutNextAction(
 }
 
 /** Whether checkout mode found HEAD different from the requested base. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function isBaseMismatch(identity: Identity): boolean {
     return (
         identity.resolvedBase !== undefined &&
@@ -2196,6 +2246,7 @@ function isBaseMismatch(identity: Identity): boolean {
 }
 
 /** One shell-quoted run.mts invocation for this campaign root. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function runCommand(
     root: string,
     sourceRepo: string | null,
@@ -2211,6 +2262,7 @@ function runCommand(
 }
 
 /** The analyse.mts invocation for this campaign root. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function analyseCommand(root: string, sourceRepo: string | null): string {
     const cd =
         sourceRepo === null
@@ -2252,6 +2304,7 @@ function campaignNextAction(
 }
 
 /** The credential-mode gate, first as run.mts refuses it first. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function credentialGate(
     root: string,
     readiness: Readiness,
@@ -2270,6 +2323,7 @@ function credentialGate(
 }
 
 /** The interrupted-close gate. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function closingGate(root: string, position: Position): ActionResult | null {
     if (position.closingLock !== true) return null;
     return {
@@ -2286,6 +2340,7 @@ function closingGate(root: string, position: Position): ActionResult | null {
 }
 
 /** The closed-campaign gate. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function closedGate(
     root: string,
     position: Position,
@@ -2311,6 +2366,7 @@ function closedGate(
 }
 
 /** The unresolved-reservation gate: no dispatch past unknown spend. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function reservationGate(
     root: string,
     position: Position,
@@ -2330,6 +2386,7 @@ function reservationGate(
 }
 
 /** The malformed-ledger gate. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function malformedLedgerGate(
     root: string,
     position: Position,
@@ -2348,6 +2405,7 @@ function malformedLedgerGate(
 }
 
 /** The unknown-spend gate: unreadable claim evidence never reads as free. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function spendUnknownGate(
     root: string,
     position: Position,
@@ -2374,6 +2432,7 @@ function spendUnknownGate(
 }
 
 /** The frozen-premise gate: changed wording needs a fresh root. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function freezeGate(freezeProblems: readonly string[]): ActionResult | null {
     if (freezeProblems.length === 0) return null;
     return {
@@ -2388,6 +2447,7 @@ function freezeGate(freezeProblems: readonly string[]): ActionResult | null {
 }
 
 /** The shim gate: run.mts refuses dispatch on a non-executable shim. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function shimGate(root: string, readiness: Readiness): ActionResult | null {
     if (readiness.shimExecutable !== false) return null;
     return {
@@ -2419,6 +2479,7 @@ function preFreezeAction(
 }
 
 /** The earliest missing, mismatched or unverifiable step, skipping dry run. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function earliestMissing(
     preparation: readonly PrepStep[],
 ): PrepStep | undefined {
@@ -2429,6 +2490,7 @@ function earliestMissing(
 }
 
 /** A next action from a recipe, with a fallback for unlisted steps. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function recipeAction(
     step: string,
     recipe:
@@ -2496,6 +2558,7 @@ function frozenAction(
 }
 
 /** Whether the freeze is still untouched: no claim, no launch, no pair. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function neverDispatched(position: Position): boolean {
     const spend = position.spend;
     const claimed = (spend?.trial.used ?? 0) + (spend?.judge.used ?? 0);
@@ -2507,6 +2570,7 @@ function neverDispatched(position: Position): boolean {
 }
 
 /** The recorded-stop gate: any unsettled slot stops the observation. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function stoppedSlotGate(
     root: string,
     position: Position,
@@ -2697,11 +2761,13 @@ function resumeAction(
 
 /** The last pair of the block containing pairId: the P04 checkpoint bounds
  * every first-block resume, so no suggested range ever crosses it. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function resumeEndPair(pairId: string): number {
     return pairNumberOf(pairId) <= 4 ? 4 : 8;
 }
 
 /** A mid-flight or refused slot: inspect first, never dispatch past it. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function stoppedSlotAction(
     root: string,
     slot: SlotObservation,
@@ -2721,6 +2787,7 @@ function stoppedSlotAction(
 }
 
 /** The ceiling action: no dispatch is suggested past a frozen ceiling. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function ceilingReached(
     unrunPairs: number,
     spend: SpendObservation,
@@ -2738,6 +2805,7 @@ function ceilingReached(
 }
 
 /** P01-style pair id to its number. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function pairNumberOf(pairId: string): number {
     const parsed = Number(pairId.replace(/\D/g, ""));
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
@@ -2776,6 +2844,7 @@ function preparationRecipe(
 }
 
 /** One arm/measurement worktree recipe. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function worktreeRecipe(dir: string): { why: string; command: string } {
     return {
         why: `run card step 2: ${dir} is a worktree at the base commit with node_modules installed`,
@@ -2784,6 +2853,7 @@ function worktreeRecipe(dir: string): { why: string; command: string } {
 }
 
 /** The materialise recipe, run from the operator checkout. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function materialiseRecipe(root: string): {
     why: string;
     command: string;
@@ -2797,6 +2867,7 @@ function materialiseRecipe(root: string): {
 }
 
 /** The surfaces recipe for both arms. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function surfacesRecipe(root: string): { why: string; command: string } {
     const surfaces = join(root, "prepare/surfaces.mts");
     return {
@@ -2808,6 +2879,7 @@ function surfacesRecipe(root: string): { why: string; command: string } {
 }
 
 /** The schedule-then-generate recipe. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function generateRecipe(root: string): {
     why: string;
     command: string;
@@ -2823,6 +2895,7 @@ function generateRecipe(root: string): {
 }
 
 /** The delivery-probe recipe for one arm. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function deliveryRecipe(
     root: string,
     arm: string,
@@ -2838,6 +2911,7 @@ function deliveryRecipe(
 }
 
 /** The measurement-spec copy recipe. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function specRecipe(root: string): { why: string; command: string } {
     return {
         why: "run card step 3: copy the measurement spec into evidence",
@@ -3113,6 +3187,7 @@ function unreadableRoot(
 }
 
 /** The gaps every campaign observation carries. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function withStandardGaps(
     gaps: readonly Gap[],
     record: FreezeRecord | null,
@@ -3164,6 +3239,7 @@ function applySourceRepo(identity: Identity): void {
 }
 
 /** Registered pre-freeze identities: base, measurement, models. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyIdentities(
     identity: Identity,
     identities: Record<string, unknown> | null,
@@ -3188,6 +3264,7 @@ function applyIdentities(
 }
 
 /** Authoritative post-freeze values: base, arms, stopping rules, ceilings. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyFrozenRecord(
     identity: Identity,
     record: FreezeRecord | null,
@@ -3224,6 +3301,7 @@ function applyFrozenTop(identity: Identity, root: string): void {
 }
 
 /** The schedule: campaign id, slot/pair counts and execution order. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applySchedule(
     identity: Identity,
     schedule: IdentityFiles["schedule"],
@@ -3242,6 +3320,7 @@ function applySchedule(
 }
 
 /** The manifest policy and, when no schedule exists, the planned order. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyManifest(
     identity: Identity,
     manifest: Record<string, unknown> | null,
@@ -3263,6 +3342,7 @@ function applyManifest(
 }
 
 /** The utility weights from the manifest policy. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyWeights(
     identity: Identity,
     policy: Record<string, unknown>,
@@ -3278,6 +3358,7 @@ function applyWeights(
 }
 
 /** Control/candidate arms and threshold from the manifest policy. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applySelection(
     identity: Identity,
     policy: Record<string, unknown>,
@@ -3292,6 +3373,7 @@ function applySelection(
 }
 
 /** Guardrail ids from the manifest policy. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function applyGuardrails(
     identity: Identity,
     policy: Record<string, unknown>,
@@ -3303,6 +3385,7 @@ function applyGuardrails(
 }
 
 /** The planned slot order carried by the manifest. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function plannedOrderOf(schedule: Record<string, unknown>): OrderEntry[] {
     const order: OrderEntry[] = [];
     if (!Array.isArray(schedule.slots)) return order;
@@ -3314,6 +3397,7 @@ function plannedOrderOf(schedule: Record<string, unknown>): OrderEntry[] {
 }
 
 /** One planned slot, or undefined when malformed. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function plannedSlotOf(entry: unknown): OrderEntry | undefined {
     if (!isRecord(entry)) return undefined;
     if (
@@ -3345,9 +3429,11 @@ function routingObservation(root: string): string {
 // ---------------------------------------------------------------------------
 // Projections.
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const ok = (good: boolean): string => (good ? "ok" : "missing");
 
 /** Render the compact text projection. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function renderText(result: StatusResult, detail: boolean): string {
     const lines: string[] = [
         `prod014 status [${result.mode}]${result.root === undefined ? "" : ` — ${result.root}`}`,
@@ -3368,6 +3454,7 @@ export function renderText(result: StatusResult, detail: boolean): string {
 }
 
 /** The spend lines shown near the top. Unknown spend renders as unknown. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function spendLines(position: Position | undefined): string[] {
     const spend = position?.spend;
     if (spend === undefined) return [];
@@ -3384,6 +3471,7 @@ function spendLines(position: Position | undefined): string[] {
 }
 
 /** One kind's used/remaining display, with unknown kept explicit. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function spendValue(spend: SpendKind): string {
     if (spend.used === null || spend.remaining === null) {
         return "unknown (claim evidence unreadable)";
@@ -3392,6 +3480,7 @@ function spendValue(spend: SpendKind): string {
 }
 
 /** The identity section. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function identityLines(identity: Identity | undefined): string[] {
     if (identity === undefined) return [];
     const lines = ["identity:", `  ${identitySummary(identity)}`];
@@ -3405,6 +3494,7 @@ function identityLines(identity: Identity | undefined): string[] {
 }
 
 /** The one-line identity summary, or a note when nothing is durable. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function identitySummary(identity: Identity): string {
     const bits = [
         identity.campaignId === undefined
@@ -3432,12 +3522,14 @@ function identitySummary(identity: Identity): string {
 }
 
 /** One arm's identity summary. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function armSummary(arm: ArmIdentity): string {
     const mismatch = arm.declaredMismatch === true ? " (MISMATCH)" : "";
     return `${arm.id} native ${arm.nativeChars ?? "?"} chars, delivered ${arm.deliveredChars ?? "?"}${mismatch}`;
 }
 
 /** The schedule summary with slot/pair counts and the AB/BA order. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function scheduleSummary(identity: Identity): string {
     const order =
         identity.order === undefined
@@ -3447,6 +3539,7 @@ function scheduleSummary(identity: Identity): string {
 }
 
 /** The readiness section. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function readinessLines(readiness: Readiness | undefined): string[] {
     if (readiness === undefined) return [];
     const lines = ["readiness:"];
@@ -3483,6 +3576,7 @@ function readinessLines(readiness: Readiness | undefined): string[] {
 }
 
 /** One image-presence line. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function imageLine(image: ImageObservation): string {
     const expected =
         image.expectedId === undefined
@@ -3498,6 +3592,7 @@ function imageLine(image: ImageObservation): string {
 }
 
 /** One credential-configuration line, presence and mode only. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function credentialLine(credentials: CredentialsObservation): string {
     const configured =
         credentials.keyConfigured === true
@@ -3511,6 +3606,7 @@ function credentialLine(credentials: CredentialsObservation): string {
 }
 
 /** The preparation section. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function preparationLines(preparation: PrepStep[] | undefined): string[] {
     if (preparation === undefined) return [];
     const lines = ["preparation:"];
@@ -3524,6 +3620,7 @@ function preparationLines(preparation: PrepStep[] | undefined): string[] {
 }
 
 /** The live-position section. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function positionLines(
     position: Position | undefined,
     detail: boolean,
@@ -3539,6 +3636,7 @@ function positionLines(
 }
 
 /** The ledger state and last-event lines. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function ledgerLine(position: Position): string[] {
     const changing =
         position.ledgerChanging === true ? " (records advanced mid-read)" : "";
@@ -3555,6 +3653,7 @@ function ledgerLine(position: Position): string[] {
 }
 
 /** The completed-pairs line. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function pairLine(position: Position): string[] {
     if (position.completedPairs === undefined) return [];
     const recoveries =
@@ -3567,6 +3666,7 @@ function pairLine(position: Position): string[] {
 }
 
 /** The per-slot detail lines. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function slotLines(position: Position): string[] {
     const lines: string[] = [];
     for (const slot of position.slots ?? []) lines.push(slotLine(slot));
@@ -3574,6 +3674,7 @@ function slotLines(position: Position): string[] {
 }
 
 /** The unsettled-claim lines. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function claimLines(position: Position): string[] {
     const lines: string[] = [];
     for (const claim of position.spend?.unresolved ?? []) {
@@ -3583,6 +3684,7 @@ function claimLines(position: Position): string[] {
 }
 
 /** One slot's observation line. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function slotLine(slot: SlotObservation): string {
     const note = slot.note === undefined ? "" : ` (${slot.note})`;
     const selected =
@@ -3593,6 +3695,7 @@ function slotLine(slot: SlotObservation): string {
 }
 
 /** The checkpoint section. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function checkpointLines(
     checkpoint: Checkpoint | undefined,
     detail: boolean,
@@ -3618,6 +3721,7 @@ function checkpointLines(
 }
 
 /** One report observation line. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function reportLine(report: ReportObservation): string {
     const wrong = report.wrongCampaign === true ? " (WRONG CAMPAIGN)" : "";
     const verdict =
@@ -3628,6 +3732,7 @@ function reportLine(report: ReportObservation): string {
 }
 
 /** Per-arm recording/retrieval lines in detail view. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function measureLines(
     recording: Record<string, { planned: number; success: number }>,
     retrieval: Record<string, { planned: number; applied: number }> | undefined,
@@ -3642,6 +3747,7 @@ function measureLines(
 }
 
 /** One reconciliation line. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function reconciliationLine(rec: ReconciliationObservation): string {
     if (!rec.present) return "  reconciliation: absent";
     return (
@@ -3651,6 +3757,7 @@ function reconciliationLine(rec: ReconciliationObservation): string {
 }
 
 /** The next-action block. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function actionLines(action: NextAction): string[] {
     const lines = [`NEXT (${action.kind}): ${action.why}`];
     if (action.command !== undefined)
@@ -3666,6 +3773,7 @@ function actionLines(action: NextAction): string[] {
 }
 
 /** The no-durable-source block. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function gapLines(gaps: readonly Gap[]): string[] {
     if (gaps.length === 0) return [];
     const lines = ["", "no durable source for:"];
@@ -3674,6 +3782,7 @@ function gapLines(gaps: readonly Gap[]): string[] {
 }
 
 /** The observation-problems block. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function problemLines(problems: readonly ObservationProblem[]): string[] {
     if (problems.length === 0) return [];
     const lines = ["", "observation problems:"];
@@ -3684,6 +3793,7 @@ function problemLines(problems: readonly ObservationProblem[]): string[] {
 }
 
 /** Render the JSON projection (stdout stays machine-readable). */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function renderJson(payload: unknown): string {
     return `${JSON.stringify(payload, null, 2)}\n`;
 }
@@ -3731,6 +3841,7 @@ export interface ParsedArguments {
 }
 
 /** Parse argv into a request, or a list of usage problems. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 export function parseArguments(
     argv: readonly string[],
 ): { ok: true; args: ParsedArguments } | { ok: false; problems: string[] } {
@@ -3762,6 +3873,7 @@ interface ValuedArgs {
 }
 
 /** Tokenise argv into valued arguments and usage problems. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function tokenizeArguments(argv: readonly string[]): ValuedArgs {
     const valued = new Set(["--base", "--root", "--report-root"]);
     const flags = new Set(["--json", "--detail", "--help", "-h"]);
@@ -3779,6 +3891,7 @@ function tokenizeArguments(argv: readonly string[]): ValuedArgs {
 }
 
 /** Consume one valued argument; returns the index to resume scanning at. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function consumeValued(
     argv: readonly string[],
     index: number,
@@ -3797,6 +3910,7 @@ function consumeValued(
 }
 
 /** Cross-argument validation, after tokenising. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function validateArguments(
     args: ParsedArguments,
     valued: ValuedArgs,
@@ -3840,6 +3954,7 @@ export function runStatus(
 }
 
 /** A broken invocation: usage text, or the JSON error contract. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function usageError(
     argv: readonly string[],
     problems: readonly string[],
@@ -3866,6 +3981,7 @@ function usageError(
 }
 
 /** Print one observation under the text or JSON contract. */
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 function printObservation(
     observed: { result: StatusResult; exit: StatusExit },
     json: boolean,

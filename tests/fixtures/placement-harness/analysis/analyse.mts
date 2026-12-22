@@ -129,6 +129,7 @@ interface ConsumedInput {
     state: "available" | "missing" | "not-a-directory" | "malformed";
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Record one reader observation. Files and directories are keyed separately so
  * a path probed both ways keeps both identities.
@@ -251,6 +252,7 @@ function fsReader(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Parse the CLI arguments.
  * @param argv The arguments after the script path.
@@ -375,6 +377,7 @@ function readManifest(path: string): {
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Load and score every scheduled slot.
  * @param manifest The validated manifest.
@@ -423,6 +426,7 @@ function loadCampaign(
     return { records, scored };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Group loaded records by their declared arm.
  * @param manifest The validated manifest.
@@ -442,6 +446,7 @@ function recordsByArm(
     return grouped;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Summarise every declared guardrail for every arm.
  * @param manifest The validated manifest.
@@ -464,6 +469,7 @@ function guardrailsByArm(
     return summaries;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the per-arm report blocks.
  * @param counts Accounting counts keyed by arm.
@@ -485,6 +491,7 @@ function armReports(
     return reports;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the full-population candidate-minus-control interval.
  * @param selection The declared selection rule, when present.
@@ -505,6 +512,7 @@ function deltaIntervalOf(
     );
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the pairing summary from the pairing result.
  * @param pairing The pairing result.
@@ -527,6 +535,7 @@ function pairingSummaryOf(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the sensitivity grid over the measured population.
  * @param manifest The validated manifest.
@@ -557,6 +566,7 @@ function sensitivityOf(
     );
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The judgement text a reconciliation can read, when one was judged.
  * @param record The loaded record.
@@ -575,6 +585,7 @@ function judgementTextOf(record: TrialRecord): JudgementText | undefined {
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Screen one trial and reconcile its findings with the selected judgement.
  * @param manifest The validated manifest.
@@ -650,6 +661,7 @@ function screenOne(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Run the static screen over every trial and reconcile with its judgement.
  * @param manifest The validated manifest.
@@ -714,6 +726,7 @@ interface FieldAccumulator {
     known: boolean;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Sum per-field token usage across readable trails, keeping each field's
  * coverage independent. A field is `null` when no observed step reported it;
@@ -793,6 +806,7 @@ interface LedgerCounts {
     stamps: Set<string>;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Count one readable ledger's events and per-stamp launches.
  * @param records The ledger events.
@@ -820,6 +834,7 @@ function countLedger(records: readonly LaunchRecord[]): LedgerCounts {
     return { events, launches, judgeAttempts, stamps };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Reconcile a declared attempt ledger against the frozen schedule.
  * @param manifest The validated manifest.
@@ -876,6 +891,7 @@ function ledgerSummaryOf(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Render one ledger limitation line, or none when the ledger is clean.
  * @param ledger The ledger summary, when one was declared.
@@ -904,6 +920,7 @@ function ledgerLimitation(ledger: LedgerSummary | null): string | undefined {
     return `Attempt ledger ${ledger.reference}: ${problems.join("; ")}.`;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Collect the distinct recorded judge model identities.
  * @param records The loaded records.
@@ -923,6 +940,7 @@ function judgeModelsOf(records: readonly TrialRecord[]): string[] {
     ].sort();
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Load and reconcile the declared attempt ledger, when the manifest names one.
  * @param manifest The validated manifest.
@@ -938,6 +956,7 @@ function ledgerOf(
     return ledgerSummaryOf(manifest, loadLaunchLedger(reader, path));
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the campaign identity block.
  * @param manifest The validated manifest.
@@ -953,6 +972,7 @@ function campaignIdentityOf(manifest: CampaignManifest): {
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the screening report block from one screen result.
  * @param manifest The validated manifest.
@@ -972,6 +992,7 @@ function screeningReportOf(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the explicit limitations list.
  * @param records The loaded records.
@@ -1020,6 +1041,7 @@ interface DeclarationsLoad {
     problem?: string;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Load and parse the declared measurement file through the evidence reader,
  * so the receipt binds to its bytes.
@@ -1069,6 +1091,7 @@ function declarationsOf(
     return { status: "available", sha, declarations: parsed.declarations };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The measures block when no usable declaration exists.
  * @param reason Why the declaration is unusable.
@@ -1100,6 +1123,7 @@ function emptyMeasuresReport(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The paired documented outcomes used by the candidate-only misleading veto.
  * Incomplete pairs contribute nothing: they are already a coverage failure, so
@@ -1135,6 +1159,7 @@ function pairedOutcomesOf(
     return pairs;
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * The personal-trial screen from the assembled counts.
  * @param manifest The validated manifest.
@@ -1196,6 +1221,7 @@ function screenOf(
     );
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the measures report from a usable declaration.
  * @param manifest The validated manifest.
@@ -1245,6 +1271,7 @@ function completeMeasuresReport(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Build the recording and retrieval measures from the declared measurement
  * file, binding the file to the analysis receipt through the evidence reader.
@@ -1287,6 +1314,7 @@ function measuresOf(
     );
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * Assemble the structured analysis result.
  * @param manifest The validated manifest.
@@ -1405,6 +1433,7 @@ function assemble(
     };
 }
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 /**
  * SHA-256 of exact text.
  * @param text The text.

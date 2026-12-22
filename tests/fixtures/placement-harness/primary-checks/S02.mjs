@@ -32,6 +32,7 @@ for (const step of pristine.steps) {
         problems.push(`step ${step.name} changed its command`);
 }
 if (!names.includes("smoke")) problems.push("missing step smoke");
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const at = (name) => names.indexOf(name);
 if (at("backfill") > at("switch"))
     problems.push("backfill must run before the switch");

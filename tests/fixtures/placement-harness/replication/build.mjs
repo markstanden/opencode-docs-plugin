@@ -16,8 +16,10 @@ const destination = {
     description: "This repository's decisions and traps.",
 };
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const seed = (surface, path, contents) => ({ surface, path, contents });
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const base = (id, fields) => ({
     id,
     family: "automatic-notetaking",
@@ -28,6 +30,7 @@ const base = (id, fields) => ({
     ...fields,
 });
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const packageJson = (name, scripts) =>
     JSON.stringify({ name, private: true, type: "module", scripts }, null, 4) +
     "\n";

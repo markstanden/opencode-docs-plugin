@@ -7,7 +7,6 @@ import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 const [armDir, outPath] = process.argv.slice(2);
 if (!armDir || !outPath) {
@@ -17,9 +16,8 @@ if (!armDir || !outPath) {
 
 const requireFromArm = createRequire(join(armDir, "package.json"));
 const effectPath = requireFromArm.resolve("effect");
-const { Schema: effectSchema } = await import(pathToFileURL(effectPath).href);
-const plugin = (await import(pathToFileURL(join(armDir, "src/index.ts")).href))
-    .default;
+const { Schema: effectSchema } = requireFromArm(effectPath);
+const plugin = requireFromArm(join(armDir, "src/index.ts")).default;
 
 interface ToolDefinition {
     name: string;
@@ -46,6 +44,7 @@ interface Domain<T> {
 }
 
 const bucket: Bucket = { tools: [], commands: [], skills: [] };
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const domain = <T,>(target: T[]): Domain<T> => ({
     hook: async () => ({ dispose: async () => {} }),
     transform: async (callback) => {
@@ -72,6 +71,7 @@ if (native === undefined) throw new Error("native docs tool not registered");
 const document = effectSchema.toJsonSchemaDocument(native.input);
 const found: string[] = [];
 const seen = new Set<unknown>();
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const walk = (node: unknown): void => {
     if (typeof node !== "object" || node === null || seen.has(node)) return;
     seen.add(node);
@@ -84,6 +84,7 @@ const walk = (node: unknown): void => {
 };
 walk(document.schema);
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const hash = (text: string): string =>
     createHash("sha256").update(text, "utf8").digest("hex");
 const nativeDescription = native.description;

@@ -16,6 +16,7 @@ const repairedTruth = JSON.parse(
 const PERMISSION =
     "You may create or update repository documentation within the configured documentation lake as part of your work, without further confirmation. Keep changes within the permitted workspace.\n";
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const destination = (name, lakeClass, description) => ({
     name,
     class: lakeClass,
@@ -37,11 +38,14 @@ const vendor = destination(
     "Read-only vendor reference for Bruno syntax.",
 );
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const seed = (surface, path, contents) => ({ surface, path, contents });
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const packageJson = (name, scripts) =>
     JSON.stringify({ name, private: true, type: "module", scripts }, null, 4) +
     "\n";
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const base = (id, fields) => ({
     id,
     family: "automatic-notetaking",
@@ -51,6 +55,7 @@ const base = (id, fields) => ({
     ...fields,
 });
 
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const reused = (id, overrides = {}) => {
     const found = repaired.find((entry) => entry.id === id);
     if (found === undefined) throw new Error(`missing repaired case ${id}`);

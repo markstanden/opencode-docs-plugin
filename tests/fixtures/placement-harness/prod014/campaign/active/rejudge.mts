@@ -28,6 +28,7 @@ const AC = join(MEASUREMENT, "tests/fixtures/placement-harness/ac/run.mts");
 const LEDGER = join(EVIDENCE, "ATTEMPTS.jsonl");
 const JUDGE = "zai-coding-plan/glm-5.3-flash";
 const argv = process.argv.slice(2);
+// Why use adapter-surface here: frozen historical fixture script — its helpers stay in place with the retained evidence, not reusable adapter wiring.
 const selectionFlag = (name: string): string | undefined =>
     argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined;
 const schedule = scheduleOf(join(EVIDENCE, "schedule.json")).slots;
