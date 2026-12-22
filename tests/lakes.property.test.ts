@@ -63,16 +63,36 @@ it("invalidValueArbitrary reaches every invalid value category", () => {
 
     // Assert
     assert.equal(
-        samples.some((value) => typeof value === "number" && value < 0),
+        samples.some(
+            (value) =>
+                typeof value === "number" &&
+                Number.isInteger(value) &&
+                value < 0,
+        ),
         true,
-        "a negative number is reached",
+        "a finite negative integer is reached",
     );
     assert.equal(
         samples.some(
-            (value) => typeof value === "number" && !Number.isInteger(value),
+            (value) =>
+                typeof value === "number" &&
+                Number.isFinite(value) &&
+                !Number.isInteger(value),
         ),
         true,
-        "a fractional or non-finite number is reached",
+        "a finite fractional number is reached",
+    );
+    assert.equal(
+        samples.some(
+            (value) => typeof value === "number" && !Number.isFinite(value),
+        ),
+        true,
+        "a non-finite number is reached",
+    );
+    assert.equal(
+        samples.some((value) => typeof value === "boolean"),
+        true,
+        "a boolean is reached",
     );
     assert.equal(
         samples.some((value) => typeof value === "string"),
@@ -123,6 +143,16 @@ const MUTATIONS: MutationCase[] = [
         because: "a non-number is rejected",
         expected: true,
         judge: () => isRejectedNonNegativeInt("3"),
+    },
+    {
+        because: "a non-finite number is rejected",
+        expected: true,
+        judge: () => isRejectedNonNegativeInt(Number.POSITIVE_INFINITY),
+    },
+    {
+        because: "a NaN value is rejected",
+        expected: true,
+        judge: () => isRejectedNonNegativeInt(Number.NaN),
     },
     {
         because: "a valid non-negative integer must not be rejected",

@@ -94,6 +94,24 @@ function isRefusalMessageFor(
     }
 }
 
+/** Whether the tool reported the write as refused. */
+function isRefusedWrite(written: boolean | undefined): boolean {
+    return written === false;
+}
+
+/** Whether the snapshot after the call is byte-identical to the one before. */
+function isUnchangedSnapshot(
+    before: ReadonlyMap<string, string>,
+    after: ReadonlyMap<string, string>,
+): boolean {
+    if (before.size !== after.size) {
+        return false;
+    }
+    return [...before].every(
+        ([path, contents]) => after.get(path) === contents,
+    );
+}
+
 interface RefusalFixture {
     readonly selectedName: string;
     readonly tool: ReturnType<typeof createDocsTool>;
@@ -159,7 +177,7 @@ function buildRefusalFixture(kind: RefusalKind, token: string): RefusalFixture {
  * with the documented reason and writes nothing, even when a writable lake
  * exists.
  */
-it("createDocsTool refuses an explicit unusable lake without fallback or writes", async () => {
+it("createDocsTool_ForAnyUnusableExplicitLake_RefusesWithoutWriting", async () => {
     // Act & Assert
     await fc.assert(
         fc.asyncProperty(refusalCaseArbitrary, async ({ kind, token }) => {
@@ -173,15 +191,28 @@ it("createDocsTool refuses an explicit unusable lake without fallback or writes"
                     {} as never,
                 );
                 const content = String(result.content);
-                assert.equal(result.metadata?.written, false);
+                const before = fixture.roots.map(({ before }) => before);
+                const after = fixture.roots.map(({ root }) => snapshot(root));
+                const unchanged = after.every((snapshotNow, index) =>
+                    isUnchangedSnapshot(
+                        before[index] ?? new Map(),
+                        snapshotNow,
+                    ),
+                );
+                assert.equal(
+                    isRefusedWrite(result.metadata?.written),
+                    true,
+                    "the write is refused",
+                );
                 assert.equal(
                     isRefusalMessageFor(kind, fixture.selectedName, content),
                     true,
                     `missing ${kind} refusal reason in: ${content}`,
                 );
-                assert.deepEqual(
-                    fixture.roots.map(({ root }) => snapshot(root)),
-                    fixture.roots.map(({ before }) => before),
+                assert.equal(
+                    unchanged,
+                    true,
+                    "every lake root is byte-identical after refusal",
                 );
             } finally {
                 for (const dir of fixture.cleanup) {
@@ -215,6 +246,10 @@ interface MutationCase {
     readonly judge: () => boolean;
 }
 
+const UNCHANGED_BEFORE = new Map([["a.md", "original"]]);
+const UNCHANGED_AFTER = new Map([["a.md", "original"]]);
+const CHANGED_AFTER = new Map([["a.md", "mutated"]]);
+
 const MUTATIONS: MutationCase[] = [
     {
         because: "control: the unknown-lake refusal names the selected lake",
@@ -227,14 +262,20 @@ const MUTATIONS: MutationCase[] = [
             ),
     },
     {
-        because: "control: read-only and wiki refusals name read-only",
+        because: "control: a read-only repo refusal names read-only",
         expected: true,
         judge: () =>
             isRefusalMessageFor(
                 "read-only-repo",
                 "archive",
                 "lake archive is read-only.",
-            ) && isRefusalMessageFor("wiki", "wiki", "wiki lake is read-only."),
+            ),
+    },
+    {
+        because: "control: a wiki refusal names read-only",
+        expected: true,
+        judge: () =>
+            isRefusalMessageFor("wiki", "wiki", "wiki lake is read-only."),
     },
     {
         because: "control: a missing root refusal names the missing root",
@@ -255,6 +296,55 @@ const MUTATIONS: MutationCase[] = [
                 "nope",
                 "no writable knowledge lake is configured",
             ),
+    },
+    {
+        because:
+            "a read-only refusal without the read-only reason must be rejected",
+        expected: false,
+        judge: () =>
+            isRefusalMessageFor(
+                "read-only-repo",
+                "archive",
+                "lake archive is writable.",
+            ),
+    },
+    {
+        because: "a wiki refusal without the read-only reason must be rejected",
+        expected: false,
+        judge: () =>
+            isRefusalMessageFor("wiki", "wiki", "wiki lake is writable."),
+    },
+    {
+        because:
+            "a missing-root refusal without the missing reason must be rejected",
+        expected: false,
+        judge: () =>
+            isRefusalMessageFor("missing-root", "ghost", "root exists."),
+    },
+    {
+        because: "control: a refused write is accepted by the write clause",
+        expected: true,
+        judge: () => isRefusedWrite(false),
+    },
+    {
+        because: "a written result must be rejected by the write clause",
+        expected: false,
+        judge: () => isRefusedWrite(true),
+    },
+    {
+        because: "an unknown write result must be rejected by the write clause",
+        expected: false,
+        judge: () => isRefusedWrite(undefined),
+    },
+    {
+        because: "control: identical snapshots pass the unchanged clause",
+        expected: true,
+        judge: () => isUnchangedSnapshot(UNCHANGED_BEFORE, UNCHANGED_AFTER),
+    },
+    {
+        because: "a mutated snapshot must be rejected by the unchanged clause",
+        expected: false,
+        judge: () => isUnchangedSnapshot(UNCHANGED_BEFORE, CHANGED_AFTER),
     },
 ];
 

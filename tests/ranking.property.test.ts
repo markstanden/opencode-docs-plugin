@@ -6,8 +6,16 @@ import fc from "fast-check";
 import { MIN_TERM_LENGTH, rankDocs, type DocEntry } from "../src/index.ts";
 import { PROPERTY_SEED } from "./property-seed.ts";
 
-const FIELD_NAMES = ["title", "path", "keywords", "area", "summary"] as const;
-type FieldName = (typeof FIELD_NAMES)[number];
+const DOCUMENTED_FIELD_NAMES = [
+    "title",
+    "path",
+    "keywords",
+    "identifiers",
+    "area",
+    "summary",
+    "text",
+] as const;
+type FieldName = (typeof DOCUMENTED_FIELD_NAMES)[number];
 
 /** A longer decoy term than any generated term, so no doc fully matches. */
 const DECOY_TERM = "zzzzzzzzzzzzzz";
@@ -34,7 +42,7 @@ function entry(overrides: Partial<DocEntry> = {}): DocEntry {
  */
 const substringCaseArbitrary = fc
     .record({
-        field: fc.constantFrom(...FIELD_NAMES),
+        field: fc.constantFrom(...DOCUMENTED_FIELD_NAMES),
         term: fc
             .array(
                 fc.constantFrom(
@@ -54,11 +62,20 @@ function docWithTerm(field: FieldName, term: string): DocEntry {
             return entry({ path: `${term}-file.md` });
         case "keywords":
             return entry({ keywords: [term] });
+        case "identifiers":
+            return entry({ identifiers: [term] });
         case "area":
             return entry({ area: term });
         case "summary":
             return entry({ summary: `mentions ${term} once` });
+        case "text":
+            return entry({ text: `mentions ${term} once` });
     }
+}
+
+/** A decoy entry with a distinct path that no generated term can match. */
+function decoyEntry(): DocEntry {
+    return entry({ path: "d.md" });
 }
 
 /**
@@ -78,13 +95,15 @@ function hasClosestFallbackForDoc(
  * field qualifies that document in the closest fallback when no document
  * matches every query term.
  */
-it("rankDocs qualifies a substring hit in any documented searchable field", () => {
+it("rankDocs_ForAnyDocumentedSearchableField_QualifiesSubstringHit", () => {
     // Act & Assert
     fc.assert(
         fc.property(substringCaseArbitrary, ({ field, term }) => {
             const doc = docWithTerm(field, term);
-            const decoy = entry();
-            const result = rankDocs([doc, decoy], `${term} ${DECOY_TERM}`);
+            const result = rankDocs(
+                [doc, decoyEntry()],
+                `${term} ${DECOY_TERM}`,
+            );
             return hasClosestFallbackForDoc(
                 result.entries,
                 doc.path,
@@ -99,14 +118,14 @@ it("substringCaseArbitrary reaches every documented searchable field", () => {
     // Act
     const samples = fc.sample(substringCaseArbitrary, {
         seed: PROPERTY_SEED,
-        numRuns: 300,
+        numRuns: 400,
     });
 
     // Assert
     assert.deepEqual(
         [...new Set(samples.map(({ field }) => field))].sort(),
-        [...FIELD_NAMES].sort(),
-        "every searchable field is reached",
+        ["area", "identifiers", "keywords", "path", "summary", "text", "title"],
+        "every documented searchable field is reached",
     );
     assert.equal(
         samples.some(({ term }) => term.length === MIN_TERM_LENGTH),
@@ -128,7 +147,10 @@ interface MutationCase {
 }
 
 const CANARY_DOC = docWithTerm("title", "kqx7");
-const CANARY_RESULT = rankDocs([CANARY_DOC, entry()], `kqx7 ${DECOY_TERM}`);
+const CANARY_RESULT = rankDocs(
+    [CANARY_DOC, decoyEntry()],
+    `kqx7 ${DECOY_TERM}`,
+);
 
 const MUTATIONS: MutationCase[] = [
     {
@@ -161,6 +183,16 @@ const MUTATIONS: MutationCase[] = [
             hasClosestFallbackForDoc(
                 CANARY_RESULT.entries,
                 "wrong.md",
+                CANARY_RESULT.closest,
+            ),
+    },
+    {
+        because: "a second entry must be rejected by the single-result clause",
+        expected: false,
+        judge: () =>
+            hasClosestFallbackForDoc(
+                [CANARY_DOC, decoyEntry()],
+                CANARY_DOC.path,
                 CANARY_RESULT.closest,
             ),
     },
