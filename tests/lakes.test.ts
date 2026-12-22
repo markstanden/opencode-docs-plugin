@@ -40,6 +40,7 @@ import {
 } from "../src/index.ts";
 import { compareText } from "../src/collection-pure.ts";
 import { legacyLake } from "../src/lakes-pure.ts";
+import { withoutGitContext } from "../src/git-environment-pure.ts";
 
 const cleanups: string[] = [];
 
@@ -61,7 +62,7 @@ function git(cwd: string, args: string[]): void {
     spawnSync("git", args, {
         cwd,
         encoding: "utf8",
-        env: {
+        env: withoutGitContext({
             ...process.env,
             GIT_CONFIG_GLOBAL: "/dev/null",
             GIT_CONFIG_SYSTEM: "/dev/null",
@@ -70,7 +71,7 @@ function git(cwd: string, args: string[]): void {
             GIT_AUTHOR_EMAIL: "docs-test@example.invalid",
             GIT_COMMITTER_NAME: "Docs Test",
             GIT_COMMITTER_EMAIL: "docs-test@example.invalid",
-        },
+        }),
     });
 }
 

@@ -11,6 +11,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as docs from "../src/index.ts";
+import { withoutGitContext } from "../src/git-environment-pure.ts";
 
 /**
  * The plugin under test, run under Node's type-stripping exactly as OpenCode
@@ -112,7 +113,7 @@ function git(
     spawnSync("git", args, {
         cwd,
         encoding: "utf8",
-        env: {
+        env: withoutGitContext({
             ...process.env,
             GIT_CONFIG_GLOBAL: "/dev/null",
             GIT_CONFIG_SYSTEM: "/dev/null",
@@ -122,7 +123,7 @@ function git(
             GIT_COMMITTER_NAME: "Docs Test",
             GIT_COMMITTER_EMAIL: "docs-test@example.invalid",
             ...env,
-        },
+        }),
     });
 }
 

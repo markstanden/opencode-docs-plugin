@@ -6,6 +6,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { gitProbeEnvironment } from "./env.ts";
 
 /** One captured synchronous command outcome. */
 export interface CommandResult {
@@ -53,6 +54,7 @@ export function runSync({
 }: RunSyncInput): CommandResult {
     const result = spawnSync(command, [...args], {
         encoding: "utf8",
+        env: gitProbeEnvironment(),
         ...(cwd === undefined ? {} : { cwd }),
         ...(maxBuffer === undefined ? {} : { maxBuffer }),
     });
