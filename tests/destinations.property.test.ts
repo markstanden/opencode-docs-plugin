@@ -56,22 +56,23 @@ function addPayload(title: string): {
 }
 
 function snapshot(root: string): Map<string, string> {
-    const files = new Map<string, string>();
+    const entries = new Map<string, string>();
     if (!existsSync(root)) {
-        return files;
+        return entries;
     }
     const walk = (dir: string): void => {
+        entries.set(dir, "<directory>");
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
             const path = join(dir, entry.name);
             if (entry.isDirectory()) {
                 walk(path);
             } else {
-                files.set(path, readFileSync(path, "utf8"));
+                entries.set(path, readFileSync(path, "utf8"));
             }
         }
     };
     walk(root);
-    return files;
+    return entries;
 }
 
 /**
@@ -345,6 +346,16 @@ const MUTATIONS: MutationCase[] = [
         because: "a mutated snapshot must be rejected by the unchanged clause",
         expected: false,
         judge: () => isUnchangedSnapshot(UNCHANGED_BEFORE, CHANGED_AFTER),
+    },
+    {
+        because:
+            "an added directory or file entry must be rejected by the unchanged clause",
+        expected: false,
+        judge: () =>
+            isUnchangedSnapshot(
+                UNCHANGED_BEFORE,
+                new Map([...UNCHANGED_BEFORE, ["added.md", "new"]]),
+            ),
     },
 ];
 
