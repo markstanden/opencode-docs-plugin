@@ -60,13 +60,12 @@
                 "src/adapters/env.ts": ["env"],
                 "src/adapters/fs.ts": ["fs"],
                 "src/adapters/process.ts": ["process"],
-                "src/adapters/subprocess.ts": ["subprocess"],
-                "tests/property-seed.ts": ["env", "console", "random"]
+                "src/adapters/subprocess.ts": ["subprocess"]
             }
         }
     },
     "legacyCodebase": {
-        "purpose": "Stage the pre-existing effect-adapter findings in the historical harness and evaluation scripts newly brought into the purity frontier, so new code meets the rule from day one while the retained scripts are refactored or retired.",
+        "purpose": "Stage the pre-existing defined/effect-adapter findings in the widened purity frontier: evaluations/**, tests/fixtures/placement-harness/**, and the three ambient-loader findings (env, console, random) in tests/property-seed.ts, so new code meets the rule from day one. Historical material recorded in evaluations/legacy-inventory.md is immutable provenance whose bytes, ids and receipts are never rewritten and whose removal is none; it remains staged pending operator-approved disposition. Other staged files (evaluation scripts, fixture data and the property-seed support loader) are refactorable only where their consuming product or evaluation bundle moves with them, not by rewriting recorded evidence.",
         "migrations": [
             {
                 "rule": "defined/effect-adapter",
