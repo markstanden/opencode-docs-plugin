@@ -60,12 +60,7 @@ export interface FileSystem {
     /** Close an open descriptor. */
     close(input: { fd: number }): void;
     /** Write bytes through an open descriptor. */
-    writeSync(input: {
-        fd: number;
-        buffer: Uint8Array;
-        offset: number;
-        length: number;
-    }): number;
+    writeSync(input: { fd: number; buffer: Uint8Array; offset: number; length: number }): number;
     /** Rename a path within its filesystem. */
     renameSync(input: { from: string; to: string }): void;
     /** Remove one path. */
@@ -139,13 +134,7 @@ export function readText({ path }: { path: string }): string {
  * @param input.path File path.
  * @param input.text Content to store.
  */
-export function writeText({
-    path,
-    text,
-}: {
-    path: string;
-    text: string;
-}): void {
+export function writeText({ path, text }: { path: string; text: string }): void {
     writeFileSync(path, text);
 }
 
@@ -156,13 +145,7 @@ export function writeText({
  * @param input.path File path.
  * @param input.text Content to append.
  */
-export function appendText({
-    path,
-    text,
-}: {
-    path: string;
-    text: string;
-}): void {
+export function appendText({ path, text }: { path: string; text: string }): void {
     appendFileSync(path, text, "utf8");
 }
 

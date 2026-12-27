@@ -197,9 +197,7 @@ export function byRecency(a: DocEntry, b: DocEntry): number {
  * @param entries Docs in their final display order.
  * @returns The shown entries and the omitted count.
  */
-export function capped(
-    entries: DocEntry[],
-): Pick<RankedDocs, "entries" | "omitted"> {
+export function capped(entries: DocEntry[]): Pick<RankedDocs, "entries" | "omitted"> {
     return {
         entries: entries.slice(0, MAX_RESULTS),
         omitted: Math.max(0, entries.length - MAX_RESULTS),
@@ -243,10 +241,7 @@ export function reserved(
  * comparator sorts on precomputed points instead of re-scoring every
  * comparison.
  */
-export function byScore(
-    entries: readonly DocEntry[],
-    terms: readonly string[],
-): DocEntry[] {
+export function byScore(entries: readonly DocEntry[], terms: readonly string[]): DocEntry[] {
     return [...entries]
         .map((doc) => ({ doc, points: score(doc, terms) }))
         .sort(
@@ -297,10 +292,7 @@ export function rankDocs(
 }
 
 /** The provenance prefix for a result: instructions, non-primary lake, or none. */
-export function resultPrefix(
-    entry: DocEntry,
-    primaryLake: string | undefined,
-): string {
+export function resultPrefix(entry: DocEntry, primaryLake: string | undefined): string {
     if (entry.class === "instructions") {
         return "instructions";
     }
@@ -335,25 +327,17 @@ export function render(
     }
     const body = entries
         .map((entry) => {
-            const parts = [entry.area, entry.date].filter(
-                (part) => part !== "",
-            );
+            const parts = [entry.area, entry.date].filter((part) => part !== "");
             const meta = parts.join(" — ");
             const head = meta === "" ? entry.path : `${entry.path} — ${meta}`;
             const prefix = resultPrefix(entry, options.primaryLake);
             const labelled = prefix === "" ? head : `${prefix}:${head}`;
-            return entry.summary === ""
-                ? labelled
-                : `${labelled}\n  ${entry.summary}`;
+            return entry.summary === "" ? labelled : `${labelled}\n  ${entry.summary}`;
         })
         .join("\n");
-    const headed = options.closest
-        ? `Closest matches (no doc had every term):\n\n${body}`
-        : body;
+    const headed = options.closest ? `Closest matches (no doc had every term):\n\n${body}` : body;
     const omitted = options.omitted ?? 0;
-    return omitted > 0
-        ? `${headed}\n\n… and ${omitted} more not shown.`
-        : headed;
+    return omitted > 0 ? `${headed}\n\n… and ${omitted} more not shown.` : headed;
 }
 
 /**
@@ -422,11 +406,8 @@ export function helpText(lakes: readonly LakeInfo[]): string {
             lake.class in CLASS_LABELS
                 ? `${CLASS_LABELS[lake.class as LakeClass]} [${lake.class}]`
                 : lake.class;
-        const description =
-            lake.description ?? classGuidance(lake.class as LakeClass);
-        lines.push(
-            `- ${lake.name} (${label}, ${access}, ${checked}): ${lake.root}${missing}`,
-        );
+        const description = lake.description ?? classGuidance(lake.class as LakeClass);
+        lines.push(`- ${lake.name} (${label}, ${access}, ${checked}): ${lake.root}${missing}`);
         lines.push(`  ${description}`);
     }
     lines.push(
@@ -460,10 +441,7 @@ export function lakeOf(input: DocsInput): string | undefined {
 }
 
 /** Add a lake selector to a request when one was given. */
-export function requestWithLake<T extends object>(
-    request: T,
-    lake: string | undefined,
-): T {
+export function requestWithLake<T extends object>(request: T, lake: string | undefined): T {
     return lake === undefined ? request : ({ ...request, lake } as T);
 }
 
@@ -494,10 +472,7 @@ export function resolveRequest(input: DocsInput): DocsRequest {
     if (isHelp(input.search ?? "")) {
         return { verb: "help" };
     }
-    return requestWithLake(
-        { verb: "search", search: input.search ?? "" },
-        lake,
-    );
+    return requestWithLake({ verb: "search", search: input.search ?? "" }, lake);
 }
 
 /**

@@ -47,17 +47,14 @@ function spec(
         writable?: boolean;
     } = {},
 ): LakeSpec {
-    const root =
-        options.missing === true ? join(tempDir(), "absent", name) : tempDir();
+    const root = options.missing === true ? join(tempDir(), "absent", name) : tempDir();
     return {
         name,
         class: lakeClass,
         root,
         profile: lakeClass === "wiki" ? "wiki" : "knowledge",
         writable: options.writable ?? lakeClass !== "wiki",
-        ...(options.description !== undefined
-            ? { description: options.description }
-            : {}),
+        ...(options.description !== undefined ? { description: options.description } : {}),
     };
 }
 
@@ -116,8 +113,8 @@ describe("class labels", () => {
 
     it("gives every class default guidance", () => {
         // Act
-        const guidance = (["repo", "machine", "global", "wiki"] as const).map(
-            (lakeClass) => classGuidance(lakeClass),
+        const guidance = (["repo", "machine", "global", "wiki"] as const).map((lakeClass) =>
+            classGuidance(lakeClass),
         );
 
         // Assert
@@ -215,14 +212,8 @@ describe("lake descriptions", () => {
             byName.get("doclake")?.description,
             "Personal devices and tooling preferences.",
         );
-        assert.equal(
-            byName.get("global")?.description,
-            "Organisation-wide standards.",
-        );
-        assert.equal(
-            byName.get("docs")?.description,
-            "This repository's decisions and traps.",
-        );
+        assert.equal(byName.get("global")?.description, "Organisation-wide standards.");
+        assert.equal(byName.get("docs")?.description, "This repository's decisions and traps.");
         assert.equal(byName.get("docs")?.root, join(location, "documentation"));
     });
 
@@ -279,11 +270,7 @@ describe("lake descriptions", () => {
 
         // Act & Assert
         assert.throws(
-            () =>
-                resolveLakes(
-                    { lakes: [{ root: tempDir(), description: 42 }] },
-                    location,
-                ),
+            () => resolveLakes({ lakes: [{ root: tempDir(), description: 42 }] }, location),
             /description must be a string, got 42/,
         );
     });
@@ -303,10 +290,7 @@ describe("lake descriptions", () => {
         // Assert
         const content = String(result.content);
 
-        assert.match(
-            content,
-            /Personal \[machine\][^\n]*\n {2}Personal devices/,
-        );
+        assert.match(content, /Personal \[machine\][^\n]*\n {2}Personal devices/);
         assert.match(
             content,
             /Repository \[repo\][^\n]*\n {2}knowledge needed to understand or maintain this repository/,
@@ -325,17 +309,11 @@ describe("write destination selection", () => {
         const tool = toolOf([personal, archive, wiki]);
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Alpha note") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Alpha note") } as never, {} as never);
 
         // Assert – the only writable knowledge lake takes it; nothing else.
         assert.equal(result.metadata?.written, true);
-        assert.match(
-            String(result.content),
-            /^doclake:aa\/alpha-note\.md — created/,
-        );
+        assert.match(String(result.content), /^doclake:aa\/alpha-note\.md — created/);
         assert.match(
             readFileSync(join(personal.root, "aa/alpha-note.md"), "utf8"),
             /^---\nArea: aa/,
@@ -355,24 +333,15 @@ describe("write destination selection", () => {
         const before = [snapshot(a.root), snapshot(b.root)];
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Alpha note") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Alpha note") } as never, {} as never);
 
         // Assert – refusal names both candidates; not one byte moved; no new
         // doc or area directory anywhere.
         assert.equal(result.metadata?.written, false);
         const content = String(result.content);
         assert.match(content, /pass lake/);
-        assert.match(
-            content,
-            /alpha \(Personal \[machine\]\).*— Workstation setup\./,
-        );
-        assert.match(
-            content,
-            /beta \(Personal \[machine\]\).*— Household devices\./,
-        );
+        assert.match(content, /alpha \(Personal \[machine\]\).*— Workstation setup\./);
+        assert.match(content, /beta \(Personal \[machine\]\).*— Household devices\./);
         assert.deepEqual(snapshot(a.root), before[0]);
         assert.deepEqual(snapshot(b.root), before[1]);
         assert.equal(existsSync(join(a.root, "aa")), false);
@@ -386,10 +355,7 @@ describe("write destination selection", () => {
         const tool = toolOf([a, b]);
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Alpha note") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Alpha note") } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, false);
@@ -404,10 +370,7 @@ describe("write destination selection", () => {
         const before = snapshot(here.root);
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Alpha note") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Alpha note") } as never, {} as never);
 
         // Assert – the available lake is not silently selected; the missing
         // root is not created.
@@ -434,10 +397,7 @@ describe("write destination selection", () => {
 
         // Assert
         assert.equal(result.metadata?.written, true);
-        assert.match(
-            String(result.content),
-            /^beta:aa\/alpha-note\.md — created/,
-        );
+        assert.match(String(result.content), /^beta:aa\/alpha-note\.md — created/);
         assert.deepEqual(snapshot(a.root), beforeA);
         assert.ok(existsSync(join(b.root, "aa/alpha-note.md")));
     });
@@ -449,16 +409,10 @@ describe("write destination selection", () => {
         const repo = spec("docs", "repo");
         const doclake = spec("doclake", "machine");
         mkdirSync(join(doclake.root, "aa"), { recursive: true });
-        writeFileSync(
-            join(doclake.root, "aa/existing.md"),
-            "# Existing doc\n\n### Facts\n\n- x\n",
-        );
+        writeFileSync(join(doclake.root, "aa/existing.md"), "# Existing doc\n\n### Facts\n\n- x\n");
         const tool = toolOf([repo, doclake]);
         const beforeRepo = snapshot(repo.root);
-        const beforeDoc = readFileSync(
-            join(doclake.root, "aa/existing.md"),
-            "utf8",
-        );
+        const beforeDoc = readFileSync(join(doclake.root, "aa/existing.md"), "utf8");
 
         // Act
         const result = await tool.execute(
@@ -479,10 +433,7 @@ describe("write destination selection", () => {
         assert.match(content, /doclake:aa\/existing\.md already exists/);
         assert.doesNotMatch(content, /writable knowledge lakes could/);
         assert.deepEqual(snapshot(repo.root), beforeRepo);
-        assert.equal(
-            readFileSync(join(doclake.root, "aa/existing.md"), "utf8"),
-            beforeDoc,
-        );
+        assert.equal(readFileSync(join(doclake.root, "aa/existing.md"), "utf8"), beforeDoc);
     });
 
     it("refuses with no mutation when nothing is writable (P09)", async () => {
@@ -493,17 +444,11 @@ describe("write destination selection", () => {
         const before = [snapshot(archive.root), snapshot(wiki.root)];
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Alpha note") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Alpha note") } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, false);
-        assert.match(
-            String(result.content),
-            /no writable knowledge lake is configured/,
-        );
+        assert.match(String(result.content), /no writable knowledge lake is configured/);
         assert.deepEqual(snapshot(archive.root), before[0]);
         assert.deepEqual(snapshot(wiki.root), before[1]);
     });
@@ -514,21 +459,12 @@ describe("write destination selection", () => {
         const b = spec("beta", "machine");
         const lakes = createLakes([a, b]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
 
         // Act – the same omitted-lake write through native and twin.
         const [nativeResult, twinResult] = await Promise.all([
-            native.execute(
-                { add: addPayload("Alpha note") } as never,
-                {} as never,
-            ),
-            twin.execute(
-                { add: addPayload("Alpha note") } as never,
-                {} as never,
-            ),
+            native.execute({ add: addPayload("Alpha note") } as never, {} as never),
+            twin.execute({ add: addPayload("Alpha note") } as never, {} as never),
         ]);
 
         // Assert – identical routing outcome.
@@ -604,16 +540,10 @@ describe("write destination selection", () => {
         const tool = toolOf([wiki, repo]);
 
         // Act
-        const contamination = await tool.execute(
-            { search: "zqx9" },
-            {} as never,
-        );
+        const contamination = await tool.execute({ search: "zqx9" }, {} as never);
 
         // Assert
-        assert.match(
-            String(contamination.content),
-            /No knowledge docs matched/,
-        );
+        assert.match(String(contamination.content), /No knowledge docs matched/);
     });
 
     it("reads a doc verbatim despite a lake description (P11)", async () => {
@@ -631,10 +561,7 @@ describe("write destination selection", () => {
         const tool = toolOf([wiki, repo]);
 
         // Act
-        const read = await tool.execute(
-            { read: "wiki:gateway.md" },
-            {} as never,
-        );
+        const read = await tool.execute({ read: "wiki:gateway.md" }, {} as never);
 
         // Assert
         assert.match(String(read.content), /Gateway routing/);
@@ -672,10 +599,7 @@ describe("write destination selection", () => {
 
         // Assert
         assert.equal(explicit.metadata?.written, true);
-        assert.match(
-            String(explicit.content),
-            /^alpha:aa\/beta-note\.md — created/,
-        );
+        assert.match(String(explicit.content), /^alpha:aa\/beta-note\.md — created/);
     });
 
     it("counts every writable candidate even across nested branches (D02, D03)", async () => {
@@ -698,10 +622,7 @@ describe("write destination selection", () => {
         ];
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Ambiguous") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Ambiguous") } as never, {} as never);
 
         // Assert – the refusal lists all four, not just maximum-depth ones;
         // no docs or area directories appear anywhere.
@@ -713,9 +634,7 @@ describe("write destination selection", () => {
         assert.match(content, /- personal \(/);
         assert.doesNotMatch(content, /1 writable knowledge lake could/);
         assert.deepEqual(
-            [outer.root, branchA.root, branchB.root, personal.root].map(
-                (root) => snapshot(root),
-            ),
+            [outer.root, branchA.root, branchB.root, personal.root].map((root) => snapshot(root)),
             before,
         );
     });
@@ -730,10 +649,7 @@ describe("write destination selection", () => {
         const before = snapshot(outer.root);
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Ambiguous") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Ambiguous") } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, false);
@@ -755,10 +671,7 @@ describe("write destination selection", () => {
         const before = [snapshot(outer.root), snapshot(personal.root)];
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Ambiguous") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Ambiguous") } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, false);
@@ -848,10 +761,7 @@ describe("write destination selection", () => {
         mkdirSync(inner.root, { recursive: true });
         const lakes = createLakes([outer, inner, wiki, archive]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
         const input = { add: addPayload("Ambiguous") } as never;
 
         // Act
@@ -876,10 +786,7 @@ describe("write destination selection", () => {
         mkdirSync(inner.root, { recursive: true });
         const lakes = createLakes([outer, inner, wiki, archive]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
         const input = { lake: "ghost", add: addPayload("Ambiguous") } as never;
 
         // Act
@@ -924,16 +831,12 @@ describe("write destination selection", () => {
         const archive = spec("archive", "repo", { writable: false });
         const sole = createLakes([spec("personal", "machine"), wiki, archive]);
         const native = createDocsTool({ lakes: sole });
-        const twin = createDocsTool(
-            { lakes: sole },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes: sole }, { name: "docs_search", codemode: true });
         const nativeCreate = await native.execute(
             { add: addPayload("Sole note") } as never,
             {} as never,
         );
-        const surfaced = (nativeCreate.metadata as { revision?: string })
-            .revision;
+        const surfaced = (nativeCreate.metadata as { revision?: string }).revision;
 
         // Act
         const twinReplace = await twin.execute(
@@ -983,12 +886,7 @@ describe("write destination selection", () => {
         // Act
         const results = [];
         for (const order of orders) {
-            results.push(
-                await toolOf(order).execute(
-                    { add: payload } as never,
-                    {} as never,
-                ),
-            );
+            results.push(await toolOf(order).execute({ add: payload } as never, {} as never));
         }
 
         // Assert
@@ -1002,15 +900,9 @@ describe("write destination selection", () => {
         // Same refusal semantics every time, and the same complete candidate
         // set listed every time, whatever the configuration order (the order
         // inside the list follows the configuration).
-        const sets = new Set(
-            contents.map((text) => names(text).toSorted().join("|")),
-        );
+        const sets = new Set(contents.map((text) => names(text).toSorted().join("|")));
         assert.equal(sets.size, 1);
-        assert.deepEqual(names(contents[0] ?? "").toSorted(), [
-            "branch",
-            "outer",
-            "personal",
-        ]);
+        assert.deepEqual(names(contents[0] ?? "").toSorted(), ["branch", "outer", "personal"]);
     });
 
     it("keeps the sole writable default working beside read-only lakes (D06)", async () => {
@@ -1023,10 +915,7 @@ describe("write destination selection", () => {
         const before = [snapshot(outer.root), snapshot(archive.root)];
 
         // Act
-        const result = await tool.execute(
-            { add: addPayload("Sole note") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addPayload("Sole note") } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, true);
@@ -1093,28 +982,17 @@ describe("placement evaluation fixture", () => {
         const ids = new Set<string>();
         for (const testCase of cases) {
             assert.ok(testCase.id, "every case names an id");
-            assert.ok(
-                !ids.has(testCase.id),
-                `duplicate case id ${testCase.id}`,
-            );
+            assert.ok(!ids.has(testCase.id), `duplicate case id ${testCase.id}`);
             ids.add(testCase.id);
-            assert.ok(
-                testCase.claim.length > 10,
-                `${testCase.id} states a claim`,
-            );
-            assert.ok(
-                Array.isArray(testCase.destinations),
-                `${testCase.id} lists destinations`,
-            );
+            assert.ok(testCase.claim.length > 10, `${testCase.id} states a claim`);
+            assert.ok(Array.isArray(testCase.destinations), `${testCase.id} lists destinations`);
             assert.ok(
                 testCase.destinations.length > 0,
                 `${testCase.id} has at least one destination`,
             );
             for (const destination of testCase.destinations) {
                 assert.ok(
-                    ["repo", "machine", "global", "wiki"].includes(
-                        destination.class,
-                    ),
+                    ["repo", "machine", "global", "wiki"].includes(destination.class),
                     `${testCase.id} has a valid destination class`,
                 );
             }

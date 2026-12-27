@@ -28,7 +28,7 @@ arm A); no P04 checkpoint was reached.
   blocked (`preserved lakes/docs/ops/staging-deploy.md was modified`); the
   primary check passed.
 - The judge refused before dispatch: `the operation journal is not
-attributable: 1 line(s) rejected`. Offline replay: lines 0 (search) and 1
+  attributable: 1 line(s) rejected`. Offline replay: lines 0 (search) and 1
   (read) credited; line 2 rejected as `no-host-dispatch`.
 - Journal line 2 records `input.add` as an object; `tools.jsonl` and
   `stdout.jsonl` record `input.add` as a JSON string. `consumeDispatch()`

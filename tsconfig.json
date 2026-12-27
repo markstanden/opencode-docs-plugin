@@ -20,10 +20,5 @@
         "isolatedModules": true,
         "skipLibCheck": true
     },
-    "include": [
-        "src/**/*.ts",
-        "src/**/*.mts",
-        "tests/**/*.ts",
-        "tests/**/*.mts"
-    ]
+    "include": ["src/**/*.ts", "src/**/*.mts", "tests/**/*.ts", "tests/**/*.mts"]
 }

@@ -1,13 +1,6 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    mkdirSync,
-    mkdtempSync,
-    existsSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -84,10 +77,7 @@ describe("revision visibility through the host channels", () => {
         const tool = createDocsTool({ lakes: createLakes([spec]) });
 
         // Act
-        const read = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const read = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
 
         // Assert
         // The model-facing payload is the text; the token must be in it.
@@ -103,10 +93,7 @@ describe("revision visibility through the host channels", () => {
         mkdirSync(join(spec.root, "aa"), { recursive: true });
         writeFileSync(join(spec.root, "aa/doc.md"), RAW);
         const tool = createDocsTool({ lakes: createLakes([spec]) });
-        const read = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const read = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
         const token = tokenFrom(String(read.content));
 
         // Act
@@ -135,16 +122,10 @@ describe("revision visibility through the host channels", () => {
         mkdirSync(join(spec.root, "aa"), { recursive: true });
         writeFileSync(join(spec.root, "aa/doc.md"), RAW);
         const lakes = createLakes([spec]);
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
 
         // Act
-        const read = await twin.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const read = await twin.execute({ read: "aa/doc.md" } as never, {} as never);
 
         // Assert
         // What the execute runtime hands to JavaScript: one text value made
@@ -159,14 +140,8 @@ describe("revision visibility through the host channels", () => {
         mkdirSync(join(spec.root, "aa"), { recursive: true });
         writeFileSync(join(spec.root, "aa/doc.md"), RAW);
         const lakes = createLakes([spec]);
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
-        const read = await twin.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
+        const read = await twin.execute({ read: "aa/doc.md" } as never, {} as never);
         const token = tokenFrom(String(read.content));
 
         // Act
@@ -185,10 +160,7 @@ describe("revision visibility through the host channels", () => {
 
         // Assert
         assert.equal(replace.metadata?.written, true);
-        assert.match(
-            readFileSync(join(spec.root, "aa/doc.md"), "utf8"),
-            /Replaced by JS\./,
-        );
+        assert.match(readFileSync(join(spec.root, "aa/doc.md"), "utf8"), /Replaced by JS\./);
     });
 
     it("an external edit changes the surfaced token on the twin (V03)", async () => {
@@ -198,14 +170,10 @@ describe("revision visibility through the host channels", () => {
         writeFileSync(join(spec.root, "aa/doc.md"), RAW);
         const lakes = createLakes([spec]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
         // The reader takes the token from the surfaced result first.
         const read = String(
-            (await native.execute({ read: "aa/doc.md" } as never, {} as never))
-                .content,
+            (await native.execute({ read: "aa/doc.md" } as never, {} as never)).content,
         );
         const stale = tokenFrom(read);
         // Then an external writer changes the stored bytes.
@@ -217,8 +185,7 @@ describe("revision visibility through the host channels", () => {
         // Act
         // The twin reads the edited bytes: a fresh surfaced token.
         const twinRead = String(
-            (await twin.execute({ read: "aa/doc.md" } as never, {} as never))
-                .content,
+            (await twin.execute({ read: "aa/doc.md" } as never, {} as never)).content,
         );
 
         // Assert
@@ -232,13 +199,9 @@ describe("revision visibility through the host channels", () => {
         writeFileSync(join(spec.root, "aa/doc.md"), RAW);
         const lakes = createLakes([spec]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
         const read = String(
-            (await native.execute({ read: "aa/doc.md" } as never, {} as never))
-                .content,
+            (await native.execute({ read: "aa/doc.md" } as never, {} as never)).content,
         );
         const stale = tokenFrom(read);
         const external =
@@ -415,18 +378,12 @@ describe("revision visibility through the host channels", () => {
         const tool = createDocsTool({ lakes: createLakes([wiki, knowledge]) });
 
         // Act
-        const wikiRead = await tool.execute(
-            { read: "wiki:page.md" } as never,
-            {} as never,
-        );
+        const wikiRead = await tool.execute({ read: "wiki:page.md" } as never, {} as never);
 
         // Assert
         // Wiki pages promise no revision workflow: no envelope, verbatim body.
         assert.ok(!String(wikiRead.content).includes("docs: revision"));
-        assert.equal(
-            String(wikiRead.content),
-            "wiki:page.md — Page\n\n# Page\n\nProse.\n",
-        );
+        assert.equal(String(wikiRead.content), "wiki:page.md — Page\n\n# Page\n\nProse.\n");
     });
 
     it("a knowledge raw read keeps the verbatim body before the envelope (V05)", async () => {
@@ -468,10 +425,7 @@ describe("revision visibility through the host channels", () => {
         const tool = createDocsTool({ lakes: createLakes([spec]) });
 
         // Act
-        const read = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const read = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
 
         // Assert – the selected token is the trailing envelope's, equal to
         // the stored bytes' independent hash, never the decoy.
@@ -491,10 +445,7 @@ describe("revision visibility through the host channels", () => {
         mkdirSync(join(spec.root, "aa"), { recursive: true });
         writeFileSync(join(spec.root, "aa/doc.md"), raw);
         const tool = createDocsTool({ lakes: createLakes([spec]) });
-        const read = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const read = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
         const token = tokenFrom(String(read.content));
         // A replacement whose body copies the read (decoy line included):
         const copiedBody =
@@ -524,15 +475,10 @@ describe("revision visibility through the host channels", () => {
         const stored = readFileSync(join(spec.root, "aa/doc.md"), "utf8");
         assert.equal(
             stored,
-            serializeDoc(
-                { Area: "aa", Keywords: ["seed"], Summary: "S." },
-                copiedBody,
-            ),
+            serializeDoc({ Area: "aa", Keywords: ["seed"], Summary: "S." }, copiedBody),
         );
         assert.ok(!stored.includes(token), "the read envelope leaked to disk");
-        assert.ok(
-            String(replace.content).includes("the newly published bytes"),
-        );
+        assert.ok(String(replace.content).includes("the newly published bytes"));
     });
 
     it("the write's own trailing envelope re-replaces (V06)", async () => {
@@ -546,10 +492,7 @@ describe("revision visibility through the host channels", () => {
         mkdirSync(join(spec.root, "aa"), { recursive: true });
         writeFileSync(join(spec.root, "aa/doc.md"), raw);
         const tool = createDocsTool({ lakes: createLakes([spec]) });
-        const read = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const read = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
         const token = tokenFrom(String(read.content));
         const copiedBody =
             `# Seed\n\n### Facts\n\n- Copied body.\n\n` +
@@ -657,10 +600,7 @@ describe("F09: writes invisible to collection refuse at the boundary", () => {
             // Assert
             assert.match(String(result.content), /never collected/, path);
             assert.match(String(result.content), new RegExp(segment), path);
-            assert.deepEqual(
-                collectDocPaths(spec.root, { profile: "knowledge" }),
-                [],
-            );
+            assert.deepEqual(collectDocPaths(spec.root, { profile: "knowledge" }), []);
         });
     }
 
@@ -682,16 +622,10 @@ describe("F09: writes invisible to collection refuse at the boundary", () => {
     it("an accepted write is findable (F09)", async () => {
         // Arrange
         const { tool } = lakeTool();
-        await tool.execute(
-            { add: addRequest({ path: "kk/flow-note.md" }) } as never,
-            {} as never,
-        );
+        await tool.execute({ add: addRequest({ path: "kk/flow-note.md" }) } as never, {} as never);
 
         // Act
-        const found = await tool.execute(
-            { search: "quark flow" } as never,
-            {} as never,
-        );
+        const found = await tool.execute({ search: "quark flow" } as never, {} as never);
 
         // Assert
         assert.match(String(found.content), /kk\/flow-note\.md/);
@@ -700,16 +634,10 @@ describe("F09: writes invisible to collection refuse at the boundary", () => {
     it("an accepted write is readable (F09)", async () => {
         // Arrange
         const { tool } = lakeTool();
-        await tool.execute(
-            { add: addRequest({ path: "kk/flow-note.md" }) } as never,
-            {} as never,
-        );
+        await tool.execute({ add: addRequest({ path: "kk/flow-note.md" }) } as never, {} as never);
 
         // Act
-        const read = await tool.execute(
-            { read: "kk/flow-note.md" } as never,
-            {} as never,
-        );
+        const read = await tool.execute({ read: "kk/flow-note.md" } as never, {} as never);
 
         // Assert
         assert.match(String(read.content), /# Fresh Quark Flow/);
@@ -745,9 +673,7 @@ describe("F09: writes invisible to collection refuse at the boundary", () => {
         assert.match(String(result.content), /plans/);
     });
 
-    const uncollectedCases: Array<
-        [string, "knowledge" | "wiki", string | null]
-    > = [
+    const uncollectedCases: Array<[string, "knowledge" | "wiki", string | null]> = [
         ["plans/x.md", "knowledge", "plans"],
         ["plans/x.md", "wiki", null],
         ["wiki/w.md", "knowledge", "wiki"],

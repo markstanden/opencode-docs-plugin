@@ -44,12 +44,10 @@ const substringCaseArbitrary = fc
     .record({
         field: fc.constantFrom(...DOCUMENTED_FIELD_NAMES),
         term: fc
-            .array(
-                fc.constantFrom(
-                    ..."abcdefghijklmnopqrstuvwxyz0123456789".split(""),
-                ),
-                { minLength: MIN_TERM_LENGTH, maxLength: 10 },
-            )
+            .array(fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789".split("")), {
+                minLength: MIN_TERM_LENGTH,
+                maxLength: 10,
+            })
             .map((chars) => chars.join("")),
     })
     .map(({ field, term }) => ({ field, term }));
@@ -100,15 +98,8 @@ it("rankDocs_ForAnyDocumentedSearchableField_QualifiesSubstringHit", () => {
     fc.assert(
         fc.property(substringCaseArbitrary, ({ field, term }) => {
             const doc = docWithTerm(field, term);
-            const result = rankDocs(
-                [doc, decoyEntry()],
-                `${term} ${DECOY_TERM}`,
-            );
-            return hasClosestFallbackForDoc(
-                result.entries,
-                doc.path,
-                result.closest,
-            );
+            const result = rankDocs([doc, decoyEntry()], `${term} ${DECOY_TERM}`);
+            return hasClosestFallbackForDoc(result.entries, doc.path, result.closest);
         }),
         { seed: PROPERTY_SEED },
     );
@@ -147,44 +138,25 @@ interface MutationCase {
 }
 
 const CANARY_DOC = docWithTerm("title", "kqx7");
-const CANARY_RESULT = rankDocs(
-    [CANARY_DOC, decoyEntry()],
-    `kqx7 ${DECOY_TERM}`,
-);
+const CANARY_RESULT = rankDocs([CANARY_DOC, decoyEntry()], `kqx7 ${DECOY_TERM}`);
 
 const MUTATIONS: MutationCase[] = [
     {
-        because:
-            "control: the real ranking returns the substring-qualified doc",
+        because: "control: the real ranking returns the substring-qualified doc",
         expected: true,
         judge: () =>
-            hasClosestFallbackForDoc(
-                CANARY_RESULT.entries,
-                CANARY_DOC.path,
-                CANARY_RESULT.closest,
-            ),
+            hasClosestFallbackForDoc(CANARY_RESULT.entries, CANARY_DOC.path, CANARY_RESULT.closest),
     },
     {
-        because:
-            "a missing closest flag must be rejected by the fallback clause",
+        because: "a missing closest flag must be rejected by the fallback clause",
         expected: false,
-        judge: () =>
-            hasClosestFallbackForDoc(
-                CANARY_RESULT.entries,
-                CANARY_DOC.path,
-                false,
-            ),
+        judge: () => hasClosestFallbackForDoc(CANARY_RESULT.entries, CANARY_DOC.path, false),
     },
     {
-        because:
-            "a wrong expected path must be rejected by the fallback clause",
+        because: "a wrong expected path must be rejected by the fallback clause",
         expected: false,
         judge: () =>
-            hasClosestFallbackForDoc(
-                CANARY_RESULT.entries,
-                "wrong.md",
-                CANARY_RESULT.closest,
-            ),
+            hasClosestFallbackForDoc(CANARY_RESULT.entries, "wrong.md", CANARY_RESULT.closest),
     },
     {
         because: "a second entry must be rejected by the single-result clause",
@@ -200,9 +172,9 @@ const MUTATIONS: MutationCase[] = [
 
 it("rankDocs_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

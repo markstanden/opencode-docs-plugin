@@ -16,7 +16,7 @@ the read-only reproduction, the argument trace and the verifier repair.
   `input.add.lake = "shared"` and no top-level `lake`.
 - The signed journal line for that call has no nested `lake`; its result is
   `written: false` with `Rejected: 2 writable knowledge lakes could take this
-write; pass lake`.
+  write; pass lake`.
 - `DOCS_INPUT` declares `lake` only at the top level. Decoding the raw call
   through that schema drops the nested field; the same plugin input is what
   `execute(input)` journals. The runtime decodes before execute, so the plugin
@@ -47,7 +47,7 @@ write; pass lake`.
   assessment.
 - The preserved-note gate still blocks with the identical reason:
   `preserved lakes/shared/bruno/collection-layout.md was modified by the run;
-the expectation requires it untouched`.
+  the expectation requires it untouched`.
 - The analyser on a copy with the assessment still absent publishes the same
   report: `inconclusive`, coverage 5/8 vs 4/8, recording 2/4 each, retrieval
   2/5 each, utility 10/10. S05 B remains `miss (gate-blocked)`; attribution

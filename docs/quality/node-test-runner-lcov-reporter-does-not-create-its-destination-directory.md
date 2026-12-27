@@ -13,7 +13,7 @@ locally.
 ## Facts
 
 - `node --test --experimental-test-coverage --test-reporter=lcov
---test-reporter-destination=coverage/lcov.info` opens the destination file
+  --test-reporter-destination=coverage/lcov.info` opens the destination file
   directly and does **not** create intermediate directories (observed on Node
   v26.13.0).
 - On a machine where `coverage/` already exists from a previous run, the

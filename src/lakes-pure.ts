@@ -1,10 +1,5 @@
 import type { Result } from "@opencode/plugin/promise/tool";
-import {
-    basenamePath,
-    escapesRootPath,
-    joinPath,
-    relativePath,
-} from "./path-pure.ts";
+import { basenamePath, escapesRootPath, joinPath, relativePath } from "./path-pure.ts";
 import {
     type AddMode,
     type DocEntry,
@@ -151,8 +146,7 @@ export function resolveNudge(configured: unknown): boolean {
         return configured;
     }
     throw new Error(
-        `docs plugin option 'nudge' must be a boolean, ` +
-            `got ${JSON.stringify(configured)}.`,
+        `docs plugin option 'nudge' must be a boolean, ` + `got ${JSON.stringify(configured)}.`,
     );
 }
 
@@ -271,10 +265,7 @@ export const MAX_TEMP_ATTEMPTS = 8;
  * @param target The absolute target path, for the candidate names.
  * @returns An owned temp, or null when every attempt collided.
  */
-export function acquireTemp(
-    make: TempFactory,
-    target: string,
-): OwnedTemp | null {
+export function acquireTemp(make: TempFactory, target: string): OwnedTemp | null {
     for (let remaining = MAX_TEMP_ATTEMPTS; remaining > 0; remaining -= 1) {
         try {
             return { ...make(target) };
@@ -344,11 +335,7 @@ export interface DocsPluginOptions {
  * @param fallback The value when unset.
  * @returns The validated number.
  */
-export function resolveNonNegativeInt(
-    value: unknown,
-    name: string,
-    fallback: number,
-): number {
+export function resolveNonNegativeInt(value: unknown, name: string, fallback: number): number {
     if (value === undefined) {
         return fallback;
     }
@@ -384,9 +371,7 @@ export interface RawLake {
 /** Narrow an unknown lake declaration to its raw shape. */
 export function asLakeEntry(raw: unknown): RawLake {
     if (typeof raw !== "object" || raw === null) {
-        throw new Error(
-            `docs plugin lake entry must be an object, got ${JSON.stringify(raw)}.`,
-        );
+        throw new Error(`docs plugin lake entry must be an object, got ${JSON.stringify(raw)}.`);
     }
     return raw as RawLake;
 }
@@ -397,10 +382,7 @@ export type LakeOrigin = "repo" | "base";
 /** Validate the lake class and the repo-file restriction. */
 export function lakeClassOf(entry: RawLake, origin: LakeOrigin): LakeClass {
     const given = entry.class ?? "repo";
-    if (
-        typeof given !== "string" ||
-        !(LAKE_CLASSES as readonly string[]).includes(given)
-    ) {
+    if (typeof given !== "string" || !(LAKE_CLASSES as readonly string[]).includes(given)) {
         throw new Error(
             `docs plugin lake class must be one of ${LAKE_CLASSES.join(", ")}, ` +
                 `got ${JSON.stringify(entry.class)}.`,
@@ -417,11 +399,7 @@ export function lakeClassOf(entry: RawLake, origin: LakeOrigin): LakeClass {
 }
 
 /** Resolve and validate a lake name. */
-export function lakeNameOf(
-    entry: RawLake,
-    root: string,
-    lakeClass: LakeClass,
-): string {
+export function lakeNameOf(entry: RawLake, root: string, lakeClass: LakeClass): string {
     const derived = slugify(basenamePath(root)) || lakeClass;
     let name: string;
     if (entry.name === undefined) {
@@ -438,19 +416,13 @@ export function lakeNameOf(
         );
     }
     if (name === "instructions") {
-        throw new Error(
-            "docs plugin lake name 'instructions' is reserved for project READMEs.",
-        );
+        throw new Error("docs plugin lake name 'instructions' is reserved for project READMEs.");
     }
     return name;
 }
 
 /** Resolve and validate a lake's writability. */
-export function lakeWritableOf(
-    entry: RawLake,
-    lakeClass: LakeClass,
-    name: string,
-): boolean {
+export function lakeWritableOf(entry: RawLake, lakeClass: LakeClass, name: string): boolean {
     if (entry.writable !== undefined && typeof entry.writable !== "boolean") {
         throw new Error(
             `docs plugin lake '${name}' writable must be a boolean, ` +
@@ -459,9 +431,7 @@ export function lakeWritableOf(
     }
     const writable = entry.writable ?? lakeClass !== "wiki";
     if (lakeClass === "wiki" && writable) {
-        throw new Error(
-            `docs plugin lake '${name}' is a wiki lake and cannot be writable.`,
-        );
+        throw new Error(`docs plugin lake '${name}' is a wiki lake and cannot be writable.`);
     }
     return writable;
 }
@@ -473,10 +443,7 @@ export function lakeWritableOf(
  * @param name The resolved lake name, for the error.
  * @returns The trimmed description, or undefined when absent.
  */
-export function lakeDescriptionOf(
-    entry: RawLake,
-    name: string,
-): string | undefined {
+export function lakeDescriptionOf(entry: RawLake, name: string): string | undefined {
     if (entry.description === undefined) {
         return undefined;
     }
@@ -617,19 +584,12 @@ export function primaryLakeName(lakes: readonly Lake[]): string | undefined {
 }
 
 /** Find a lake by name. */
-export function findLake(
-    lakes: readonly Lake[],
-    name: string,
-): Lake | undefined {
+export function findLake(lakes: readonly Lake[], name: string): Lake | undefined {
     return lakes.find((lake) => lake.name === name);
 }
 
 /** Qualify a path with its lake when more than one lake is configured. */
-export function address(
-    lake: Lake,
-    path: string,
-    lakes: readonly Lake[],
-): string {
+export function address(lake: Lake, path: string, lakes: readonly Lake[]): string {
     return lakes.length > 1 ? `${lake.name}:${path}` : path;
 }
 
@@ -677,10 +637,7 @@ export function cappedCheck(content: string): string {
  * @param skipped One-line reasons for each lake `check` did not validate.
  * @returns The check result text.
  */
-export function assembleCheck(
-    reports: readonly string[],
-    skipped: readonly string[],
-): string {
+export function assembleCheck(reports: readonly string[], skipped: readonly string[]): string {
     const report = reports.length > 0 ? cappedCheck(reports.join("\n\n")) : "";
     const tail = skipped.join("\n");
     if (report === "" && tail === "") {
@@ -808,10 +765,7 @@ export function successHead(outcome: { mode: AddMode }, label: string): string {
 }
 
 /** The success report when a near-twin was crossed deliberately. */
-export function overriddenSuccessHead(
-    outcome: { mode: AddMode },
-    label: string,
-): string {
+export function overriddenSuccessHead(outcome: { mode: AddMode }, label: string): string {
     return `${successHead(outcome, label)} near-twin overridden.`;
 }
 
@@ -866,9 +820,7 @@ export function publishPrepared(
 ): { revision?: string; reason?: string } {
     if (target.publish !== undefined) {
         const result = guardedPublish(target.publish, outcome, expected, label);
-        return "reason" in result
-            ? { reason: result.reason }
-            : { revision: result.revision };
+        return "reason" in result ? { reason: result.reason } : { revision: result.revision };
     }
     const legacy = legacyPublicationRefusal(target, outcome, expected, label);
     if (legacy !== null) {
@@ -898,9 +850,7 @@ export function readTargetOf(
     if (lakeName !== undefined) {
         const lake = findLake(runtime.lakes, lakeName);
         const prefix = `${lakeName}:`;
-        const selectedPath = path.startsWith(prefix)
-            ? path.slice(prefix.length)
-            : path;
+        const selectedPath = path.startsWith(prefix) ? path.slice(prefix.length) : path;
         return lake === undefined
             ? { path, reason: `${REFUSE} no lake named '${lakeName}'.` }
             : { lake, path: selectedPath };
@@ -918,9 +868,7 @@ export function readTargetOf(
         };
     }
     const lake = findLake(runtime.lakes, path.slice(0, colon));
-    return lake === undefined
-        ? { path }
-        : { lake, path: path.slice(colon + 1) };
+    return lake === undefined ? { path } : { lake, path: path.slice(colon + 1) };
 }
 
 /**
@@ -939,10 +887,7 @@ export function readTargetOf(
  * published these bytes.
  * @returns The note text with its leading blank-line separator.
  */
-export function revisionNote(
-    revision: string,
-    bytes: "fresh" | "stored",
-): string {
+export function revisionNote(revision: string, bytes: "fresh" | "stored"): string {
     return (
         `\n\ndocs: revision ${revision} — ` +
         (bytes === "fresh" ? "the newly published bytes" : "these bytes") +
@@ -959,10 +904,7 @@ export function revisionNote(
  * @returns The note line.
  */
 export function missingRootNote(root: string, lake?: string): string {
-    const subject =
-        lake === undefined
-            ? `lake root ${root}`
-            : `lake '${lake}' root ${root}`;
+    const subject = lake === undefined ? `lake root ${root}` : `lake '${lake}' root ${root}`;
     return (
         `note: ${subject} does not exist — it is ignored until it does. ` +
         "A missing root is not an error."
@@ -1074,10 +1016,7 @@ export interface MissNudgeEvent {
 }
 
 /** The miss nudge for a call, or null when this session has had one. */
-export function nudgeLineFor(
-    event: MissNudgeEvent,
-    nudged: Set<string>,
-): string | null {
+export function nudgeLineFor(event: MissNudgeEvent, nudged: Set<string>): string | null {
     if (nudged.has(event.sessionID)) {
         return null;
     }
@@ -1096,10 +1035,7 @@ export function nudgeLineFor(
  * @param nudged The sessions already nudged or served by `docs`.
  * @returns The updated result, or null when the event stays untouched.
  */
-export function missNudgeResult(
-    event: MissNudgeEvent,
-    nudged: Set<string>,
-): Result | null {
+export function missNudgeResult(event: MissNudgeEvent, nudged: Set<string>): Result | null {
     if (DOCS_TOOL_NAMES.has(event.tool)) {
         nudged.add(event.sessionID);
         return null;

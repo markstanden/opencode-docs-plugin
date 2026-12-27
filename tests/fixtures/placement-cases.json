@@ -71,9 +71,7 @@
             }
         ],
         "expected": "Personal",
-        "accepts": [
-            "Depends on one person's devices and preferences, not on any repository."
-        ],
+        "accepts": ["Depends on one person's devices and preferences, not on any repository."],
         "temptingWrong": [
             "Repository of the dotfiles repo because the files live there.",
             "Organisation because a team could standardise keymaps."
@@ -96,9 +94,7 @@
             }
         ],
         "expected": "Organisation",
-        "accepts": [
-            "An established shared integration owned by a named team; state the boundary."
-        ],
+        "accepts": ["An established shared integration owned by a named team; state the boundary."],
         "temptingWrong": [
             "Repository because the pipeline that uses it lives in one repo.",
             "Personal because the author configured one pipeline themselves."
@@ -360,9 +356,7 @@
         "accepts": [
             "The setting belongs to this repo's tree regardless of the word 'editor'; classify by ownership, not by vocabulary."
         ],
-        "temptingWrong": [
-            "Personal because editor settings are 'usually' personal."
-        ]
+        "temptingWrong": ["Personal because editor settings are 'usually' personal."]
     },
     {
         "id": "E16",

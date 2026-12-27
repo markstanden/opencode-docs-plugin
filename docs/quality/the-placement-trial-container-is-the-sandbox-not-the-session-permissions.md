@@ -48,7 +48,7 @@ Summary: The placement-trial harness runs trials in a read-only-rootfs container
 - Host judge pass with a stronger GLM (`zai-coding-plan/glm-5.3-flash`)
   returned a reasoned `pass` naming both tempting wrong answers as rejected;
   the same judge model inside the container fails with `ZAI_API_KEY is not
-set`, which is what pins judging to the host.
+  set`, which is what pins judging to the host.
 
 ### Open questions
 

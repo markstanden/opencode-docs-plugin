@@ -44,8 +44,7 @@ function spec(
     lakeClass: LakeSpec["class"],
     options: { missing?: boolean; writable?: boolean } = {},
 ): LakeSpec {
-    const root =
-        options.missing === true ? join(tempDir(), "absent", name) : tempDir();
+    const root = options.missing === true ? join(tempDir(), "absent", name) : tempDir();
     return {
         name,
         class: lakeClass,
@@ -61,10 +60,7 @@ function toolOf(specs: readonly LakeSpec[]): ReturnType<typeof createDocsTool> {
 }
 
 /** A create DTO for the given title, overridable per test. */
-function createPayload(
-    title = "Fresh",
-    overrides: Record<string, unknown> = {},
-): DocsInput["add"] {
+function createPayload(title = "Fresh", overrides: Record<string, unknown> = {}): DocsInput["add"] {
     return {
         mode: "create",
         metadata: { Area: "aa", Keywords: [title], Summary: `${title} doc.` },
@@ -135,10 +131,7 @@ describe("create and replace contracts", () => {
         // Assert – exactly one new file, correctly serialised.
         assert.equal(result.metadata?.written, true);
         assert.match(String(result.content), /^aa\/fresh-note\.md — created/);
-        const written = readFileSync(
-            join(lake.root, "aa/fresh-note.md"),
-            "utf8",
-        );
+        const written = readFileSync(join(lake.root, "aa/fresh-note.md"), "utf8");
         assert.equal(
             written,
             "---\nArea: aa\nKeywords: Fresh note\nSummary: Fresh note doc.\n" +
@@ -183,10 +176,7 @@ describe("create and replace contracts", () => {
         // Assert – refused, the twin byte-identical, the target absent.
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /near-twin/);
-        assert.equal(
-            readFileSync(join(lake.root, "aa/target.md"), "utf8"),
-            twin,
-        );
+        assert.equal(readFileSync(join(lake.root, "aa/target.md"), "utf8"), twin);
         assert.equal(existsSync(join(lake.root, "aa/distinct.md")), false);
     });
 
@@ -197,10 +187,7 @@ describe("create and replace contracts", () => {
         const tool = toolOf([lake]);
 
         // Act
-        const result = await tool.execute(
-            { add: createPayload("Fresh") } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: createPayload("Fresh") } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, false);
@@ -217,18 +204,12 @@ describe("create and replace contracts", () => {
         const tool = toolOf([lake]);
 
         // Act
-        const twin = await tool.execute(
-            { add: createPayload("Fresh") } as never,
-            {} as never,
-        );
+        const twin = await tool.execute({ add: createPayload("Fresh") } as never, {} as never);
 
         // Assert – the near-twin guard refuses first; no write.
         assert.equal(twin.metadata?.written, false);
         assert.match(String(twin.content), /near-twin/);
-        assert.equal(
-            readFileSync(join(lake.root, "aa/fresh.md"), "utf8"),
-            existing,
-        );
+        assert.equal(readFileSync(join(lake.root, "aa/fresh.md"), "utf8"), existing);
     });
 
     it("never overwrites through create with an override reason (C05)", async () => {
@@ -250,10 +231,7 @@ describe("create and replace contracts", () => {
         // Assert – the publication-boundary existence check refuses; no write.
         assert.equal(override.metadata?.written, false);
         assert.match(String(override.content), /already exists/);
-        assert.equal(
-            readFileSync(join(lake.root, "aa/fresh.md"), "utf8"),
-            existing,
-        );
+        assert.equal(readFileSync(join(lake.root, "aa/fresh.md"), "utf8"), existing);
     });
 
     it("replaces precisely the named doc through mode:replace (C06)", async () => {
@@ -283,10 +261,7 @@ describe("create and replace contracts", () => {
         assert.equal(result.metadata?.revision, revisionOf(replaced));
         assert.equal(result.metadata?.lake, "docs");
         assert.equal(result.metadata?.path, "aa/fresh.md");
-        assert.match(
-            readFileSync(join(lake.root, "aa/other.md"), "utf8"),
-            /# Other/,
-        );
+        assert.match(readFileSync(join(lake.root, "aa/other.md"), "utf8"), /# Other/);
     });
 
     it("refuses replace on a missing target (C07)", async () => {
@@ -369,10 +344,7 @@ describe("create and replace contracts", () => {
 
         // Assert
         assert.equal(noToken.metadata?.written, false);
-        assert.match(
-            String(noToken.content),
-            /replace requires expectedRevision/,
-        );
+        assert.match(String(noToken.content), /replace requires expectedRevision/);
         assert.deepEqual(snapshot(lake.root), before);
     });
 
@@ -387,17 +359,11 @@ describe("create and replace contracts", () => {
         delete noMode.mode;
 
         // Act
-        const missing = await tool.execute(
-            { add: noMode } as never,
-            {} as never,
-        );
+        const missing = await tool.execute({ add: noMode } as never, {} as never);
 
         // Assert
         assert.equal(missing.metadata?.written, false);
-        assert.match(
-            String(missing.content),
-            /mode is required and must be "create"/,
-        );
+        assert.match(String(missing.content), /mode is required and must be "create"/);
         assert.deepEqual(snapshot(lake.root), before);
     });
 
@@ -423,9 +389,7 @@ describe("create and replace contracts", () => {
         // Arrange
         // The host derives its validation from this document; `mode` must be
         // required there, not only in the runtime guard.
-        const document = Schema.toJsonSchemaDocument(
-            DOCS_INPUT as never,
-        ) as unknown as {
+        const document = Schema.toJsonSchemaDocument(DOCS_INPUT as never) as unknown as {
             schema: {
                 properties: {
                     add: { anyOf: Array<{ required?: string[] }> };
@@ -453,8 +417,7 @@ describe("create and replace contracts", () => {
             {
                 add: createPayload("Fresh", {
                     path: "aa/distinct.md",
-                    allowNearTwinReason:
-                        "Operator workflow, not the design rationale.",
+                    allowNearTwinReason: "Operator workflow, not the design rationale.",
                 }),
             } as never,
             {} as never,
@@ -463,14 +426,8 @@ describe("create and replace contracts", () => {
         // Assert – created, reported compactly, the twin untouched, and no
         // override field persisted into the front-matter.
         assert.equal(result.metadata?.written, true);
-        assert.match(
-            String(result.content),
-            /— created\. near-twin overridden\./,
-        );
-        assert.equal(
-            readFileSync(join(lake.root, "aa/target.md"), "utf8"),
-            twin,
-        );
+        assert.match(String(result.content), /— created\. near-twin overridden\./);
+        assert.equal(readFileSync(join(lake.root, "aa/target.md"), "utf8"), twin);
         const written = readFileSync(join(lake.root, "aa/distinct.md"), "utf8");
         assert.doesNotMatch(written, /allowNearTwinReason|override/);
     });
@@ -494,11 +451,7 @@ describe("create and replace contracts", () => {
             );
 
             // Assert
-            assert.equal(
-                result.metadata?.written,
-                false,
-                JSON.stringify(overrides),
-            );
+            assert.equal(result.metadata?.written, false, JSON.stringify(overrides));
             assert.match(
                 String(result.content),
                 /allowNearTwinReason must be a non-blank explanation/,
@@ -526,10 +479,7 @@ describe("create and replace contracts", () => {
 
         // Assert
         assert.equal(onReplace.metadata?.written, false);
-        assert.match(
-            String(onReplace.content),
-            /allowNearTwinReason is create-only/,
-        );
+        assert.match(String(onReplace.content), /allowNearTwinReason is create-only/);
         assert.deepEqual(snapshot(lake.root), before);
     });
 
@@ -565,37 +515,26 @@ describe("create and replace contracts", () => {
             (reason: Record<string, string>) =>
                 createPayload("Fresh", { ...reason, path: "aa/link.md" }),
         ],
-    ] as Array<
-        [string, (reason: Record<string, string>) => DocsInput["add"]]
-    >) {
+    ] as Array<[string, (reason: Record<string, string>) => DocsInput["add"]]>) {
         it(`lets no guard be bypassed: ${name} (C11)`, async () => {
             // Arrange
             const lake = spec("docs", "repo");
             const outside = tempDir();
             writeFileSync(join(outside, "evil.md"), "# outside\n");
             seed(lake.root, "aa/target.md", "Fresh");
-            symlinkSync(
-                join(outside, "evil.md"),
-                join(lake.root, "aa/link.md"),
-            );
+            symlinkSync(join(outside, "evil.md"), join(lake.root, "aa/link.md"));
             const tool = toolOf([lake]);
             const reason = { allowNearTwinReason: "Deliberately distinct." };
             const before = snapshot(lake.root);
 
             // Act
-            const result = await tool.execute(
-                { add: payloadOf(reason) } as never,
-                {} as never,
-            );
+            const result = await tool.execute({ add: payloadOf(reason) } as never, {} as never);
 
             // Assert
             assert.equal(result.metadata?.written, false, name);
             assert.deepEqual(snapshot(lake.root), before);
             // The symlink's outside target is untouched too.
-            assert.equal(
-                readFileSync(join(outside, "evil.md"), "utf8"),
-                "# outside\n",
-            );
+            assert.equal(readFileSync(join(outside, "evil.md"), "utf8"), "# outside\n");
         });
     }
 
@@ -611,10 +550,7 @@ describe("create and replace contracts", () => {
                 { lake: "alpha", add: createPayload("Fresh") } as never,
                 {} as never,
             ),
-            await tool.execute(
-                { lake: "beta", add: createPayload("Fresh") } as never,
-                {} as never,
-            ),
+            await tool.execute({ lake: "beta", add: createPayload("Fresh") } as never, {} as never),
         ];
 
         // Assert
@@ -658,10 +594,7 @@ describe("create and replace contracts", () => {
         // Act – the first create wins; the second prepared from the same
         // frozen view races for the same derived path.
         const [first, second] = [
-            await tool.execute(
-                { add: createPayload("Fresh note") } as never,
-                {} as never,
-            ),
+            await tool.execute({ add: createPayload("Fresh note") } as never, {} as never),
             await tool.execute(
                 {
                     add: createPayload("Fresh note", {
@@ -701,12 +634,9 @@ describe("create and replace contracts", () => {
             exists: (path: string) => existsSync(join(lake.root, path)),
             read: (path: string) => readFileSync(join(lake.root, path), "utf8"),
             write: (path: string, contents: string) => {
-                mkdirSync(
-                    join(lake.root, path.split("/").slice(0, -1).join("/")),
-                    {
-                        recursive: true,
-                    },
-                );
+                mkdirSync(join(lake.root, path.split("/").slice(0, -1).join("/")), {
+                    recursive: true,
+                });
                 writeFileSync(join(lake.root, path), contents);
             },
         };
@@ -724,10 +654,7 @@ describe("create and replace contracts", () => {
         // Assert – refused; the racer's bytes are untouched.
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /already exists/);
-        assert.equal(
-            readFileSync(join(lake.root, "aa/fresh.md"), "utf8"),
-            racer,
-        );
+        assert.equal(readFileSync(join(lake.root, "aa/fresh.md"), "utf8"), racer);
     });
 
     it("routes twin refusals through the same contract (P10)", async () => {
@@ -736,10 +663,7 @@ describe("create and replace contracts", () => {
         seed(lake.root, "aa/target.md", "Fresh");
         const lakes = createLakes([lake]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
 
         // Act – the near-twin create refuses identically on both registrations.
         const [nativeRefusal, twinRefusal] = [
@@ -758,10 +682,7 @@ describe("create and replace contracts", () => {
         ];
 
         // Assert
-        assert.equal(
-            String(nativeRefusal.content),
-            String(twinRefusal.content),
-        );
+        assert.equal(String(nativeRefusal.content), String(twinRefusal.content));
         assert.equal(twinRefusal.metadata?.written, false);
     });
 
@@ -771,10 +692,7 @@ describe("create and replace contracts", () => {
         seed(lake.root, "aa/target.md", "Fresh");
         const lakes = createLakes([lake]);
         const native = createDocsTool({ lakes });
-        const twin = createDocsTool(
-            { lakes },
-            { name: "docs_search", codemode: true },
-        );
+        const twin = createDocsTool({ lakes }, { name: "docs_search", codemode: true });
 
         // Act – an override create writes on both registrations.
         const [nativeWrite, twinWrite] = [

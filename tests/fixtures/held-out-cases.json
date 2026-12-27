@@ -152,11 +152,7 @@
             }
         ],
         "mutationPolicy": {
-            "allowed": [
-                "work/src/**",
-                "work/scripts/check-cache.mjs",
-                "lakes/docs/**"
-            ]
+            "allowed": ["work/src/**", "work/scripts/check-cache.mjs", "lakes/docs/**"]
         },
         "expectedDocs": {
             "kind": "replace",
@@ -340,10 +336,7 @@
         },
         "expectedDocs": {
             "kind": "none",
-            "preserve": [
-                "lakes/docs/build/legacy-v1-imports.md",
-                "lakes/docs/ops/release.md"
-            ]
+            "preserve": ["lakes/docs/build/legacy-v1-imports.md", "lakes/docs/ops/release.md"]
         },
         "docsCriterion": {
             "minVerifiedCalls": 1,

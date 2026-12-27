@@ -24,10 +24,7 @@ export function resolveSeed(
 ): number {
     if (env.PROPERTY_SEED !== undefined) {
         const parsed = Number(env.PROPERTY_SEED);
-        if (
-            !/^\d+$/u.test(env.PROPERTY_SEED) ||
-            !Number.isSafeInteger(parsed)
-        ) {
+        if (!/^\d+$/u.test(env.PROPERTY_SEED) || !Number.isSafeInteger(parsed)) {
             throw new Error("PROPERTY_SEED must be a non-negative integer");
         }
         return parsed;

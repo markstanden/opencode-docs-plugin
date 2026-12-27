@@ -1,13 +1,7 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as docs from "../src/index.ts";
@@ -105,11 +99,7 @@ afterEach(() => {
 });
 
 /** Run git with an isolated identity so the fixture is deterministic. */
-function git(
-    cwd: string,
-    args: string[],
-    env: Record<string, string> = {},
-): void {
+function git(cwd: string, args: string[], env: Record<string, string> = {}): void {
     spawnSync("git", args, {
         cwd,
         encoding: "utf8",
@@ -160,9 +150,7 @@ describe("parseFrontMatter", () => {
 
     it("ignores a front-matter line without a colon", () => {
         // Act
-        const { meta } = parseFrontMatter(
-            "---\nArea: aa\ngarbage\nSummary: S\n---\n# T\n",
-        );
+        const { meta } = parseFrontMatter("---\nArea: aa\ngarbage\nSummary: S\n---\n# T\n");
 
         // Assert
         assert.deepEqual(meta, { Area: "aa", Summary: "S" });
@@ -182,8 +170,7 @@ describe("parseFrontMatter", () => {
     it("parses CRLF front-matter", () => {
         // Arrange – a Windows checkout: every line ends CRLF.
         const raw =
-            "---\r\nArea: decisions\r\nSummary: A doc\r\n---\r\n" +
-            "# Title\r\n\r\nBody.\r\n";
+            "---\r\nArea: decisions\r\nSummary: A doc\r\n---\r\n" + "# Title\r\n\r\nBody.\r\n";
 
         // Act
         const { meta, body } = parseFrontMatter(raw);
@@ -211,10 +198,7 @@ describe("parseFrontMatter", () => {
 describe("titleOf", () => {
     it("uses the first heading", () => {
         // Act & Assert
-        assert.equal(
-            titleOf("a.md", "# Real Title\n\n# Later\n"),
-            "Real Title",
-        );
+        assert.equal(titleOf("a.md", "# Real Title\n\n# Later\n"), "Real Title");
     });
 
     it("falls back to the file name", () => {
@@ -308,31 +292,19 @@ describe("toEntry", () => {
 describe("identifiers", () => {
     /** An entry built from a doc whose body is `body`. */
     function fromBody(body: string): DocEntry {
-        return toEntry(
-            "aa/a.md",
-            `---\nArea: aa\nSummary: words\n---\n${body}`,
-            "2026-01-01",
-        );
+        return toEntry("aa/a.md", `---\nArea: aa\nSummary: words\n---\n${body}`, "2026-01-01");
     }
 
     const cases: ReadonlyArray<readonly [string, string, readonly string[]]> = [
         ["an H2 heading", "# T\n\n## kqx7 section\n", ["kqx7 section"]],
         ["an H3 heading", "# T\n\n### kqx7 sub\n", ["kqx7 sub"]],
         ["an inline code span", "# T\n\nUse `kqx7` here.\n", ["kqx7"]],
-        [
-            "several spans, de-duplicated",
-            "# T\n\n`one` and `two` and `one`\n",
-            ["one", "two"],
-        ],
+        ["several spans, de-duplicated", "# T\n\n`one` and `two` and `one`\n", ["one", "two"]],
         ["a heading's trailing hashes", "# T\n\n## kqx7 ##\n", ["kqx7"]],
         ["no body", "# T\n", []],
         ["a fenced block", "# T\n\n```\nkqx7\n```\n", []],
         ["a tilde-fenced block", "# T\n\n~~~\nkqx7\n~~~\n", []],
-        [
-            "a shorter run inside a longer fence",
-            "# T\n\n````\n```\n## kqx7\n````\n",
-            [],
-        ],
+        ["a shorter run inside a longer fence", "# T\n\n````\n```\n## kqx7\n````\n", []],
         ["body prose", "# T\n\nkqx7 in prose\n", []],
     ];
 
@@ -358,10 +330,7 @@ describe("identifiers", () => {
 
     it("qualifies a term found only as an inline code span", () => {
         // Act
-        const result = rankDocs(
-            [fromBody("# T\n\nUse `kqx7` here.\n")],
-            "kqx7",
-        );
+        const result = rankDocs([fromBody("# T\n\nUse `kqx7` here.\n")], "kqx7");
 
         // Assert
         assert.equal(result.closest, false);
@@ -384,10 +353,7 @@ describe("identifiers", () => {
 
     it("matches an identifier case-insensitively", () => {
         // Act
-        const result = rankDocs(
-            [fromBody("# T\n\nUse `KQX7` here.\n")],
-            "kqx7",
-        );
+        const result = rankDocs([fromBody("# T\n\nUse `KQX7` here.\n")], "kqx7");
 
         // Assert
         assert.deepEqual(
@@ -459,10 +425,7 @@ describe("minimum term length", () => {
 
     it("keeps a term exactly at the floor", () => {
         // Act
-        const result = rankDocs(
-            [entry({ path: "at.md", title: atFloor })],
-            `${atFloor} zzz9`,
-        );
+        const result = rankDocs([entry({ path: "at.md", title: atFloor })], `${atFloor} zzz9`);
 
         // Assert
         assert.equal(result.closest, true);
@@ -474,10 +437,7 @@ describe("minimum term length", () => {
 
     it("still searches when every term is below the floor", () => {
         // Act
-        const result = rankDocs(
-            [entry({ path: "below.md", title: below })],
-            below,
-        );
+        const result = rankDocs([entry({ path: "below.md", title: below })], below);
 
         // Assert
         assert.equal(result.closest, false);
@@ -492,10 +452,7 @@ describe("minimum term length", () => {
         // still form a multi-term search.
         // Act
         const result = rankDocs(
-            [
-                entry({ path: "both.md", title: "ab cd" }),
-                entry({ path: "one.md", title: "ab" }),
-            ],
+            [entry({ path: "both.md", title: "ab cd" }), entry({ path: "one.md", title: "ab" })],
             "ab cd",
         );
 
@@ -539,10 +496,7 @@ describe("matches", () => {
 
     it("collapses repeated whitespace in the query", () => {
         // Act & Assert
-        assert.equal(
-            matches(entry({ keywords: ["serena"] }), "  serena  "),
-            true,
-        );
+        assert.equal(matches(entry({ keywords: ["serena"] }), "  serena  "), true);
     });
 });
 
@@ -569,18 +523,14 @@ describe("render", () => {
 
     it("omits empty area and date", () => {
         // Act & Assert
-        assert.equal(
-            render([entry({ path: "a.md", area: "", date: "", summary: "" })]),
-            "a.md",
-        );
+        assert.equal(render([entry({ path: "a.md", area: "", date: "", summary: "" })]), "a.md");
     });
 
     it("labels a closest-match fallback", () => {
         // Act
-        const text = render(
-            [entry({ path: "a.md", area: "", date: "", summary: "" })],
-            { closest: true },
-        );
+        const text = render([entry({ path: "a.md", area: "", date: "", summary: "" })], {
+            closest: true,
+        });
 
         // Assert
         assert.match(text, /Closest matches/);
@@ -674,20 +624,14 @@ describe("collectReadmes", () => {
     /** Write a README carrying a distinct H1 at a project-relative path. */
     function readme(root: string, path: string, title: string): void {
         mkdirSync(join(root, path, ".."), { recursive: true });
-        writeFileSync(
-            join(root, path),
-            `# ${title}\n\n## Notes\n\n- \`${title}\`\n`,
-        );
+        writeFileSync(join(root, path), `# ${title}\n\n## Notes\n\n- \`${title}\`\n`);
     }
 
     it("finds nested READMEs and honours .gitignore", () => {
         // Arrange – a work tree whose ignored and dependency dirs also hold READMEs.
         const root = tempDir();
         git(root, ["init", "-q"]);
-        writeFileSync(
-            join(root, ".gitignore"),
-            "ignored/\nnode_modules/\ndist/\n",
-        );
+        writeFileSync(join(root, ".gitignore"), "ignored/\nnode_modules/\ndist/\n");
         readme(root, "README.md", "Root");
         readme(root, "packages/api/README.md", "API");
         readme(root, "packages/api/readme.md", "Lower");
@@ -767,9 +711,7 @@ describe("collectReadmes", () => {
         readme(root, "docs/guides/README.md", "Guides");
 
         // Act
-        const entries = collectReadmes(root, () => new Map(), [
-            join(root, "docs"),
-        ]);
+        const entries = collectReadmes(root, () => new Map(), [join(root, "docs")]);
 
         // Assert
         assert.deepEqual(
@@ -799,9 +741,7 @@ describe("collectReadmes", () => {
         readme(root, "README.md", "Root");
 
         // Act
-        const entries = collectReadmes(root, () => new Map(), [
-            join(root, "elsewhere"),
-        ]);
+        const entries = collectReadmes(root, () => new Map(), [join(root, "elsewhere")]);
 
         // Assert
         assert.deepEqual(
@@ -819,9 +759,7 @@ describe("collectReadmes", () => {
         readme(root, "docs/..drafts/README.md", "Lake");
 
         // Act
-        const entries = collectReadmes(root, () => new Map(), [
-            join(root, "docs"),
-        ]);
+        const entries = collectReadmes(root, () => new Map(), [join(root, "docs")]);
 
         // Assert – the lake-side README is skipped, the project one kept.
         assert.deepEqual(
@@ -838,9 +776,7 @@ describe("collectReadmes", () => {
         readme(root, "..drafts/README.md", "Project");
 
         // Act
-        const entries = collectReadmes(root, () => new Map(), [
-            join(root, "docs"),
-        ]);
+        const entries = collectReadmes(root, () => new Map(), [join(root, "docs")]);
 
         // Assert
         assert.deepEqual(
@@ -966,10 +902,7 @@ describe("resolveRoot", () => {
         // Act & Assert
         assert.equal(resolveRoot("~", location), homedir());
         // Assert
-        assert.equal(
-            resolveRoot("~/notes/lake", location),
-            join(homedir(), "notes/lake"),
-        );
+        assert.equal(resolveRoot("~/notes/lake", location), join(homedir(), "notes/lake"));
     });
 
     it("passes an absolute path through unchanged", () => {
@@ -979,10 +912,7 @@ describe("resolveRoot", () => {
 
     it("resolves a relative path against the location", () => {
         // Act & Assert
-        assert.equal(
-            resolveRoot("knowledge", location),
-            join(location, "knowledge"),
-        );
+        assert.equal(resolveRoot("knowledge", location), join(location, "knowledge"));
     });
 
     for (const blank of ["", "   "]) {
@@ -999,11 +929,7 @@ describe("resolveRoot", () => {
     for (const bad of [42, {}, true]) {
         it(`throws on a non-string ${String(bad)} root`, () => {
             // Act & Assert
-            assert.throws(
-                () => resolveRoot(bad, location),
-                /root/,
-                String(bad),
-            );
+            assert.throws(() => resolveRoot(bad, location), /root/, String(bad));
         });
     }
 });
@@ -1112,18 +1038,12 @@ describe("score", () => {
 
     it("is zero when a term misses everywhere", () => {
         // Act & Assert
-        assert.equal(
-            score(entry({ title: "X", summary: "docs" }), ["zebra"]),
-            0,
-        );
+        assert.equal(score(entry({ title: "X", summary: "docs" }), ["zebra"]), 0);
     });
 });
 
 describe("rankDocs", () => {
-    const entries = [
-        entry({ path: "a.md", keywords: ["serena"] }),
-        entry({ path: "b.md" }),
-    ];
+    const entries = [entry({ path: "a.md", keywords: ["serena"] }), entry({ path: "b.md" })];
 
     it("returns the catalogue unchanged for a blank query", () => {
         // Act
@@ -1283,10 +1203,7 @@ describe("rankDocs", () => {
 
     it("returns nothing, with no fallback, for a genuine miss", () => {
         // Act
-        const result = rankDocs(
-            [entry({ title: "X", summary: "docs" })],
-            "zebra",
-        );
+        const result = rankDocs([entry({ title: "X", summary: "docs" })], "zebra");
 
         // Assert
         assert.deepEqual(result.entries, []);
@@ -1484,10 +1401,7 @@ describe("result cap", () => {
         const tool = toolOf(docs);
 
         // Act
-        const result = await tool.execute(
-            { search: "serena zzz9" },
-            {} as never,
-        );
+        const result = await tool.execute({ search: "serena zzz9" }, {} as never);
 
         // Assert
         assert.match(String(result.content), /… and 2 more not shown\./);
@@ -1602,10 +1516,7 @@ describe("createDocsTool", () => {
         const found = await tool.execute({ search: "widget" }, {} as never);
 
         // Assert
-        assert.match(
-            String(found.content),
-            /instructions:packages\/api\/README\.md/,
-        );
+        assert.match(String(found.content), /instructions:packages\/api\/README\.md/);
 
         // Act – check sees the lake only.
         const checked = await tool.execute({ check: true }, {} as never);
@@ -1881,10 +1792,7 @@ describe("ranking stability", () => {
         ];
 
         // Act
-        const [first, second] = [
-            rankDocs(docs, "serena zzz9"),
-            rankDocs(docs, "serena zzz9"),
-        ];
+        const [first, second] = [rankDocs(docs, "serena zzz9"), rankDocs(docs, "serena zzz9")];
 
         // Assert
         assert.deepEqual(first, second);
@@ -1950,24 +1858,15 @@ describe("FRONT_MATTER_FIELDS", () => {
 describe("serializeDoc", () => {
     it("serialises required metadata in canonical order above the body", async () => {
         // Act
-        const raw = serializeDoc(
-            { Area: "aa", Keywords: ["one", "two"], Summary: "S" },
-            "# T\n",
-        );
+        const raw = serializeDoc({ Area: "aa", Keywords: ["one", "two"], Summary: "S" }, "# T\n");
 
         // Assert
-        assert.equal(
-            raw,
-            "---\nArea: aa\nKeywords: one, two\nSummary: S\n---\n\n# T\n",
-        );
+        assert.equal(raw, "---\nArea: aa\nKeywords: one, two\nSummary: S\n---\n\n# T\n");
     });
 
     it("does not write lifecycle fields", async () => {
         // Act
-        const raw = serializeDoc(
-            { Area: "aa", Keywords: ["one"], Summary: "S" },
-            "# T\n",
-        );
+        const raw = serializeDoc({ Area: "aa", Keywords: ["one"], Summary: "S" }, "# T\n");
 
         // Assert
         assert.doesNotMatch(raw, /Status|Supersedes/);
@@ -1991,18 +1890,12 @@ describe("serializeDoc", () => {
 describe("slugify", () => {
     it("kebab-cases a title", async () => {
         // Act & Assert
-        assert.equal(
-            slugify("One Git Pass For Dates"),
-            "one-git-pass-for-dates",
-        );
+        assert.equal(slugify("One Git Pass For Dates"), "one-git-pass-for-dates");
     });
 
     it("strips punctuation and trims dashes", async () => {
         // Act & Assert
-        assert.equal(
-            slugify("  -- Traps: `lake/` & gates! --  "),
-            "traps-lake-gates",
-        );
+        assert.equal(slugify("  -- Traps: `lake/` & gates! --  "), "traps-lake-gates");
     });
 
     it("collapses to nothing when no word characters remain", async () => {
@@ -2059,11 +1952,7 @@ describe("prepareAdd guardrails", () => {
         assert.match(String(outcome.reason), /H1/);
     });
 
-    const escapingPaths = [
-        "aa/../../secrets.md",
-        "../outside.md",
-        "/etc/notes.md",
-    ];
+    const escapingPaths = ["aa/../../secrets.md", "../outside.md", "/etc/notes.md"];
 
     for (const path of escapingPaths) {
         it(`refuses the escaping path ${path}`, () => {
@@ -2133,11 +2022,7 @@ describe("prepareAdd paths", () => {
         const outcome = prepareAdd(addRequest(), []);
 
         // Assert
-        assert.equal(
-            outcome.action,
-            "write",
-            `expected a write, got ${outcome.action}`,
-        );
+        assert.equal(outcome.action, "write", `expected a write, got ${outcome.action}`);
         const written = outcome as { contents: string };
         assert.match(String(written.contents), /^---\nArea: aa\n/);
         assert.match(String(written.contents), /# Fresh/);
@@ -2218,10 +2103,7 @@ describe("prepareAdd reconcile", () => {
         ];
 
         // Act
-        const outcome = prepareAdd(
-            addRequest({ path: "aa/distinct.md" }),
-            entries,
-        );
+        const outcome = prepareAdd(addRequest({ path: "aa/distinct.md" }), entries);
 
         // Assert
         assert.equal(outcome.action, "refuse");
@@ -2242,8 +2124,7 @@ describe("prepareAdd reconcile", () => {
         const outcome = prepareAdd(
             addRequest({
                 path: "aa/distinct.md",
-                allowNearTwinReason:
-                    "Covers the operator workflow, not the design rationale.",
+                allowNearTwinReason: "Covers the operator workflow, not the design rationale.",
             }),
             entries,
         );
@@ -2291,8 +2172,7 @@ describe("tool add", () => {
         return {
             written,
             seam: {
-                exists: (path) =>
-                    stored.has(path) || written.some((w) => w.path === path),
+                exists: (path) => stored.has(path) || written.some((w) => w.path === path),
                 write: (path, contents) => {
                     written.push({ path, contents });
                     stored.set(path, contents);
@@ -2308,10 +2188,7 @@ describe("tool add", () => {
         const tool = createDocsTool({ collect: () => [], ...seam });
 
         // Act
-        const result = await tool.execute(
-            { add: addRequest() } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addRequest() } as never, {} as never);
 
         // Assert
         assert.match(String(result.content), /\baa\/fresh\.md — created/);
@@ -2326,10 +2203,7 @@ describe("tool add", () => {
         const tool = createDocsTool({ collect: () => [], ...seam });
 
         // Act
-        const result = await tool.execute(
-            { add: addRequest() } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addRequest() } as never, {} as never);
 
         // Assert – never an implicit overwrite; the existing bytes stand.
         assert.equal(result.metadata?.written, false);
@@ -2341,8 +2215,7 @@ describe("tool add", () => {
     it("replaces an existing doc only through mode:replace", async () => {
         // Arrange – the lake holds the target; the DTO carries mode:replace
         // with the revision of the bytes it read.
-        const existing =
-            "---\nArea: aa\nKeywords: alpha\nSummary: Old.\n---\n# Old\n";
+        const existing = "---\nArea: aa\nKeywords: alpha\nSummary: Old.\n---\n# Old\n";
         const { seam, written } = memoryFs({ "aa/fresh.md": existing });
         const tool = createDocsTool({ collect: () => [], ...seam });
 
@@ -2379,10 +2252,7 @@ describe("tool add", () => {
         const tool = createDocsTool({ collect: () => entries, ...seam });
 
         // Act
-        const result = await tool.execute(
-            { add: addRequest() } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addRequest() } as never, {} as never);
 
         // Assert
         assert.equal(written.length, 0);
@@ -2404,10 +2274,7 @@ describe("tool add", () => {
         const tool = createDocsTool({ collect: () => entries, ...seam });
 
         // Act
-        const result = await tool.execute(
-            { add: addRequest() } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: addRequest() } as never, {} as never);
 
         // The write names its own path and outcome; unsolicited context is gone.
         // Assert
@@ -2478,11 +2345,7 @@ describe("tool add", () => {
 
         // Assert – refused, never written, stored bytes untouched.
         assert.equal(result.metadata?.written, false);
-        assert.equal(
-            written.length,
-            0,
-            "the refusal must not reach the writer",
-        );
+        assert.equal(written.length, 0, "the refusal must not reach the writer");
         assert.equal(
             seam.read("aa/fresh.md"),
             original,
@@ -2613,16 +2476,10 @@ describe("claim sections", () => {
             const outcome = prepareAdd(addRequest({ body }), []);
             const findings = validateDoc("aa/doc.md", rawDoc(body));
             // Act
-            const claimFinding = findings.some((line) =>
-                line.includes("no claim section"),
-            );
+            const claimFinding = findings.some((line) => line.includes("no claim section"));
 
             // Assert
-            assert.equal(
-                outcome.action,
-                accepted ? "write" : "refuse",
-                `${name}: add outcome`,
-            );
+            assert.equal(outcome.action, accepted ? "write" : "refuse", `${name}: add outcome`);
             assert.equal(!claimFinding, accepted, `${name}: check finding`);
             assert.equal(
                 findings.length,
@@ -2630,11 +2487,7 @@ describe("claim sections", () => {
                 `${name}: fixtures should isolate the claim rule`,
             );
             const reason = outcome.action === "refuse" ? outcome.reason : "";
-            assert.match(
-                reason,
-                accepted ? /^$/ : /no claim section/,
-                `${name}: refusal reason`,
-            );
+            assert.match(reason, accepted ? /^$/ : /no claim section/, `${name}: refusal reason`);
         });
     }
 
@@ -2668,11 +2521,7 @@ describe("claim sections", () => {
             ).some((line) => line.includes("no claim section"));
 
             // Assert
-            assert.equal(
-                accepted,
-                !finding,
-                `add and check disagree on: ${JSON.stringify(body)}`,
-            );
+            assert.equal(accepted, !finding, `add and check disagree on: ${JSON.stringify(body)}`);
         });
     }
 });
@@ -2735,8 +2584,7 @@ describe("validateDoc", () => {
     it("flags a body with no claim section", () => {
         // Arrange
         const raw =
-            "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\n" +
-            "# Title\n\nJust prose.\n";
+            "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\n" + "# Title\n\nJust prose.\n";
 
         // Act
         const findings = validateDoc("aa/x.md", raw);
@@ -2762,10 +2610,7 @@ describe("validateDoc", () => {
 
     it("flags Keywords that are only punctuation", () => {
         // Arrange
-        const raw = goodRaw.replace(
-            "Keywords: alpha, beta\n",
-            "Keywords: , ,\n",
-        );
+        const raw = goodRaw.replace("Keywords: alpha, beta\n", "Keywords: , ,\n");
 
         // Act
         const findings = validateDoc("aa/x.md", raw);
@@ -2854,10 +2699,7 @@ describe("nearTwins", () => {
 describe("checkDocs", () => {
     /** A read seam over a raw-doc map, with the good doc preloaded. */
     function rawsOf(extra: Record<string, string> = {}) {
-        return new Map<string, string>([
-            ["aa/good.md", goodRaw],
-            ...Object.entries(extra),
-        ]);
+        return new Map<string, string>([["aa/good.md", goodRaw], ...Object.entries(extra)]);
     }
 
     it("reports compliance when nothing is found", () => {
@@ -2881,15 +2723,11 @@ describe("checkDocs", () => {
 
     it("reports per-doc findings with the doc's path", () => {
         // Arrange
-        const bad =
-            "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\nJust prose.\n";
+        const bad = "---\nArea: aa\nKeywords: alpha\nSummary: S.\n---\nJust prose.\n";
         const entries = [toEntry("aa/bad.md", bad, "2026-01-01")];
 
         // Act
-        const report = checkDocs(
-            entries,
-            (path) => rawsOf({ "aa/bad.md": bad }).get(path) ?? "",
-        );
+        const report = checkDocs(entries, (path) => rawsOf({ "aa/bad.md": bad }).get(path) ?? "");
 
         // Assert
         assert.match(report, /\baa\/bad\.md/);
@@ -2975,18 +2813,12 @@ describe("checkDocs", () => {
 describe("resolveRequest check", () => {
     it("resolves check over search", () => {
         // Act & Assert
-        assert.equal(
-            resolveRequest({ search: "x", check: true }).verb,
-            "check",
-        );
+        assert.equal(resolveRequest({ search: "x", check: true }).verb, "check");
     });
 
     it("gives add precedence over check", () => {
         // Act & Assert
-        assert.equal(
-            resolveRequest({ add: addRequest(), check: true }).verb,
-            "add",
-        );
+        assert.equal(resolveRequest({ add: addRequest(), check: true }).verb, "add");
     });
 });
 
@@ -2995,27 +2827,15 @@ describe("resolveRequest read", () => {
         // Act & Assert – read outranks everything below check.
         assert.equal(resolveRequest({ read: "aa/x.md" }).verb, "read");
         // Assert
-        assert.equal(
-            resolveRequest({ read: "aa/x.md", search: "queue" }).verb,
-            "read",
-        );
-        assert.equal(
-            resolveRequest({ read: "aa/x.md", search: "help" }).verb,
-            "read",
-        );
+        assert.equal(resolveRequest({ read: "aa/x.md", search: "queue" }).verb, "read");
+        assert.equal(resolveRequest({ read: "aa/x.md", search: "help" }).verb, "read");
     });
 
     it("gives add and check precedence over read", () => {
         // Act & Assert
-        assert.equal(
-            resolveRequest({ read: "aa/x.md", check: true }).verb,
-            "check",
-        );
+        assert.equal(resolveRequest({ read: "aa/x.md", check: true }).verb, "check");
         // Assert
-        assert.equal(
-            resolveRequest({ add: addRequest(), read: "aa/x.md" }).verb,
-            "add",
-        );
+        assert.equal(resolveRequest({ add: addRequest(), read: "aa/x.md" }).verb, "add");
     });
 
     it("ignores a blank read", () => {
@@ -3023,10 +2843,7 @@ describe("resolveRequest read", () => {
         // Act & Assert
         assert.equal(resolveRequest({ read: "   " }).verb, "search");
         // Assert
-        assert.equal(
-            resolveRequest({ read: "  ", search: "queue" }).verb,
-            "search",
-        );
+        assert.equal(resolveRequest({ read: "  ", search: "queue" }).verb, "search");
     });
 });
 
@@ -3047,10 +2864,7 @@ describe("tool read", () => {
 
     it("returns the doc verbatim under a header line", async () => {
         // Arrange
-        const result = await readTool().execute(
-            { read: "api/queue.md" },
-            {} as never,
-        );
+        const result = await readTool().execute({ read: "api/queue.md" }, {} as never);
 
         // Act
         const content = String(result.content);
@@ -3062,10 +2876,7 @@ describe("tool read", () => {
 
     it("refuses a path that escapes the docs root", async () => {
         // Act
-        const result = await readTool().execute(
-            { read: "../secret.md" },
-            {} as never,
-        );
+        const result = await readTool().execute({ read: "../secret.md" }, {} as never);
 
         // Assert
         assert.match(String(result.content), /^Rejected:/);
@@ -3074,10 +2885,7 @@ describe("tool read", () => {
 
     it("refuses a non-.md path", async () => {
         // Act
-        const result = await readTool().execute(
-            { read: "api/queue.txt" },
-            {} as never,
-        );
+        const result = await readTool().execute({ read: "api/queue.txt" }, {} as never);
 
         // Assert
         assert.match(String(result.content), /path must end in \.md\./);
@@ -3085,10 +2893,7 @@ describe("tool read", () => {
 
     it("refuses a doc the lake does not hold", async () => {
         // Act
-        const result = await readTool().execute(
-            { read: "api/nope.md" },
-            {} as never,
-        );
+        const result = await readTool().execute({ read: "api/nope.md" }, {} as never);
 
         // Assert
         assert.match(String(result.content), /^No doc at api\/nope\.md\.$/);
@@ -3099,16 +2904,10 @@ describe("tool read", () => {
         // Arrange: the leaf is unreachable because its parent is absent, so
         // containment must fail closed rather than treat the path as a file.
         // Act
-        const result = await readTool().execute(
-            { read: "absent-dir/nope.md" },
-            {} as never,
-        );
+        const result = await readTool().execute({ read: "absent-dir/nope.md" }, {} as never);
 
         // Assert
-        assert.match(
-            String(result.content),
-            /^No doc at absent-dir\/nope\.md\.$/,
-        );
+        assert.match(String(result.content), /^No doc at absent-dir\/nope\.md\.$/);
         assert.equal(result.metadata?.read, null);
     });
 });
@@ -3279,10 +3078,7 @@ describe("record nudge", () => {
         assert.match(RECORD_NUDGE, /`Record with docs add:`/);
         // Assert
         for (const field of ["scope", "`Area`", "`H1`", "`Keywords`"]) {
-            assert.ok(
-                RECORD_NUDGE.includes(field),
-                `the nudge does not name ${field}`,
-            );
+            assert.ok(RECORD_NUDGE.includes(field), `the nudge does not name ${field}`);
         }
         assert.match(RECORD_NUDGE, /never one session dump/);
         assert.match(RECORD_NUDGE, /mixed-scope/);
@@ -3391,10 +3187,7 @@ describe("prepareAdd short identity", () => {
  */
 const corpus: DocEntry[] = (
     JSON.parse(
-        readFileSync(
-            join(import.meta.dirname, "fixtures/docs-corpus.json"),
-            "utf8",
-        ),
+        readFileSync(join(import.meta.dirname, "fixtures/docs-corpus.json"), "utf8"),
     ) as Array<Partial<DocEntry>>
 ).map(
     (item) =>
@@ -3569,10 +3362,7 @@ describe("reconcile harness (fixture corpus)", () => {
                     {
                         query: reconcileQuery(scenario.request),
                         action: outcome.action,
-                        path:
-                            outcome.action === "write"
-                                ? outcome.path
-                                : undefined,
+                        path: outcome.action === "write" ? outcome.path : undefined,
                         candidates:
                             outcome.action === "refuse"
                                 ? outcome.candidates.map((c) => c.path)
@@ -3588,23 +3378,15 @@ describe("reconcile harness (fixture corpus)", () => {
             // Assert
             assert.equal(outcome.action, scenario.expect, detail());
             if (scenario.expect === "write") {
-                assert.match(
-                    (outcome as { path: string }).path,
-                    /^[^/]+\/[^/]+\.md$/,
-                );
+                assert.match((outcome as { path: string }).path, /^[^/]+\/[^/]+\.md$/);
             }
             if (scenario.expect === "refuse") {
                 const refusal = outcome as {
                     reason: string;
                     candidates: readonly { path: string }[];
                 };
-                assert.match(
-                    refusal.reason,
-                    new RegExp(scenario.request.metadata.Area),
-                );
-                const paths = refusal.candidates.map(
-                    (candidate) => candidate.path,
-                );
+                assert.match(refusal.reason, new RegExp(scenario.request.metadata.Area));
+                const paths = refusal.candidates.map((candidate) => candidate.path);
                 if (scenario.candidate !== undefined) {
                     assert.ok(paths.includes(scenario.candidate), detail());
                 }
