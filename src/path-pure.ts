@@ -15,18 +15,14 @@ interface ParsedPath {
 /** Pick the separator the supplied paths use. */
 function separatorFor(...paths: readonly string[]): string {
     const windows = paths.some(
-        (path) =>
-            /^[A-Za-z]:[\\/]/.test(path) ||
-            (path.includes("\\") && !path.startsWith("/")),
+        (path) => /^[A-Za-z]:[\\/]/.test(path) || (path.includes("\\") && !path.startsWith("/")),
     );
     return windows ? "\\" : "/";
 }
 
 /** Whether a string addresses a Windows drive path. */
 function isDrivePath(path: string): boolean {
-    return (
-        path.length >= 2 && path[1] === ":" && /[A-Za-z]/.test(path.slice(0, 1))
-    );
+    return path.length >= 2 && path[1] === ":" && /[A-Za-z]/.test(path.slice(0, 1));
 }
 
 /** Split a path into its root marker and remaining text. */
@@ -184,9 +180,7 @@ export function isUnderPath(path: string, root: string): boolean {
     const rest = relativeWithSep(root, path, sep);
     return (
         rest === "" ||
-        (rest !== ".." &&
-            !rest.startsWith(`..${sep}`) &&
-            !isAbsoluteWithSep(rest, sep))
+        (rest !== ".." && !rest.startsWith(`..${sep}`) && !isAbsoluteWithSep(rest, sep))
     );
 }
 
@@ -201,10 +195,7 @@ export function escapesRootPath(root: string, path: string): boolean {
     const sep = separatorFor(root, path);
     const rest = relativeWithSep(root, path, sep);
     return (
-        rest === "" ||
-        rest === ".." ||
-        rest.startsWith(`..${sep}`) ||
-        isAbsoluteWithSep(rest, sep)
+        rest === "" || rest === ".." || rest.startsWith(`..${sep}`) || isAbsoluteWithSep(rest, sep)
     );
 }
 
@@ -252,7 +243,5 @@ function basenamePosix(path: string): string {
  * @returns The final segment, or empty for a root or empty path.
  */
 export function basenamePath(path: string): string {
-    return separatorFor(path) === "\\"
-        ? basenameWindows(path)
-        : basenamePosix(path);
+    return separatorFor(path) === "\\" ? basenameWindows(path) : basenamePosix(path);
 }

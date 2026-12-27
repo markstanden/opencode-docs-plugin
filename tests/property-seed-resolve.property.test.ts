@@ -29,9 +29,7 @@ const MALFORMED_OVERRIDE_BOUNDARIES = [
 const malformedOverrideArbitrary = fc.oneof(
     fc.constant(""),
     fc.constantFrom(...MALFORMED_OVERRIDE_BOUNDARIES),
-    fc
-        .string({ unit: "grapheme" })
-        .map((text) => (/^\d+$/u.test(text) ? `${text}x` : text)),
+    fc.string({ unit: "grapheme" }).map((text) => (/^\d+$/u.test(text) ? `${text}x` : text)),
 );
 
 /**
@@ -72,16 +70,12 @@ it("malformedOverrideArbitrary reaches every documented malformed boundary", () 
 
     // Assert
     assert.deepEqual(
-        MALFORMED_OVERRIDE_BOUNDARIES.filter(
-            (boundary) => !samples.includes(boundary),
-        ),
+        MALFORMED_OVERRIDE_BOUNDARIES.filter((boundary) => !samples.includes(boundary)),
         [],
         "every documented malformed boundary is reached",
     );
     assert.equal(
-        samples.some((sample) =>
-            [...sample].some((char) => (char.codePointAt(0) ?? 0) > 0x7f),
-        ),
+        samples.some((sample) => [...sample].some((char) => (char.codePointAt(0) ?? 0) > 0x7f)),
         true,
         "a non-ASCII override is reached",
     );
@@ -115,9 +109,9 @@ const MUTATIONS: MutationCase[] = [
 
 it("resolveSeed_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

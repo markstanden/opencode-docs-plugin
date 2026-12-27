@@ -14,16 +14,10 @@ import type { Dirent } from "node:fs";
  * @param profile The lake's writing convention.
  * @returns The offending segment, or null when the path is collected.
  */
-export function uncollectedSegment(
-    path: string,
-    profile: LakeProfile,
-): string | null {
+export function uncollectedSegment(path: string, profile: LakeProfile): string | null {
     const segments = path.split("/");
     const top = segments[0] ?? "";
-    if (
-        profile === "knowledge" &&
-        (EXCLUDED_AREAS as readonly string[]).includes(top)
-    ) {
+    if (profile === "knowledge" && (EXCLUDED_AREAS as readonly string[]).includes(top)) {
         return top;
     }
     for (const segment of segments) {
@@ -124,10 +118,7 @@ export const README_EXCLUDED_DIRS = [
 
 /** Whether a README walk skips this directory name. */
 export function isExcludedReadmeDirectory(name: string): boolean {
-    return (
-        name.startsWith(".") ||
-        (README_EXCLUDED_DIRS as readonly string[]).includes(name)
-    );
+    return name.startsWith(".") || (README_EXCLUDED_DIRS as readonly string[]).includes(name);
 }
 
 /** Whether a directory entry is a README file, never a link or a special. */

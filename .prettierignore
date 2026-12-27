@@ -1,0 +1,4 @@
+# Frozen historical provenance: bytes, ids and receipts are never rewritten.
+tests/fixtures/placement-harness/**
+evaluations/**
+tests/property-seed.ts

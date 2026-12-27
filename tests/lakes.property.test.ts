@@ -13,11 +13,7 @@ import { PROPERTY_SEED } from "./property-seed.ts";
 const invalidValueArbitrary = fc.oneof(
     fc.integer({ max: -1 }),
     fc.integer({ min: -1_000_000, max: 1_000_000 }).map((n) => n + 0.5),
-    fc.constantFrom(
-        Number.NaN,
-        Number.POSITIVE_INFINITY,
-        Number.NEGATIVE_INFINITY,
-    ),
+    fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY),
     fc.string(),
     fc.boolean(),
     fc.constant(null),
@@ -33,10 +29,7 @@ function isRejectedNonNegativeInt(value: unknown): boolean {
         resolveNonNegativeInt(value, "x", 3);
         return false;
     } catch (error) {
-        return (
-            error instanceof Error &&
-            /non-negative integer/u.test(error.message)
-        );
+        return error instanceof Error && /non-negative integer/u.test(error.message);
     }
 }
 
@@ -63,29 +56,20 @@ it("invalidValueArbitrary reaches every invalid value category", () => {
 
     // Assert
     assert.equal(
-        samples.some(
-            (value) =>
-                typeof value === "number" &&
-                Number.isInteger(value) &&
-                value < 0,
-        ),
+        samples.some((value) => typeof value === "number" && Number.isInteger(value) && value < 0),
         true,
         "a finite negative integer is reached",
     );
     assert.equal(
         samples.some(
             (value) =>
-                typeof value === "number" &&
-                Number.isFinite(value) &&
-                !Number.isInteger(value),
+                typeof value === "number" && Number.isFinite(value) && !Number.isInteger(value),
         ),
         true,
         "a finite fractional number is reached",
     );
     assert.equal(
-        samples.some(
-            (value) => typeof value === "number" && !Number.isFinite(value),
-        ),
+        samples.some((value) => typeof value === "number" && !Number.isFinite(value)),
         true,
         "a non-finite number is reached",
     );
@@ -106,10 +90,7 @@ it("invalidValueArbitrary reaches every invalid value category", () => {
     );
     assert.equal(
         samples.some(
-            (value) =>
-                typeof value === "object" &&
-                value !== null &&
-                !Array.isArray(value),
+            (value) => typeof value === "object" && value !== null && !Array.isArray(value),
         ),
         true,
         "an object is reached",
@@ -163,9 +144,9 @@ const MUTATIONS: MutationCase[] = [
 
 it("resolveNonNegativeInt_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

@@ -197,16 +197,12 @@ export function createDocsTool(
               "doc (replace needs that revision); `check` audits " +
               "convention compliance.",
         input: DOCS_INPUT,
-        options: codemode
-            ? { namespace: "docs", codemode: true }
-            : { codemode: false },
+        options: codemode ? { namespace: "docs", codemode: true } : { codemode: false },
         execute(input, context) {
             const base = {
                 schemaVersion: 1 as const,
                 tool: name,
-                surface: codemode
-                    ? ("codemode-twin" as const)
-                    : ("native" as const),
+                surface: codemode ? ("codemode-twin" as const) : ("native" as const),
                 input,
                 sessionID: context?.sessionID,
                 messageID: context?.messageID,
@@ -290,10 +286,7 @@ export function createDocsCommand(deps: DocsCommandDeps): CommandDefinition {
                 return;
             }
             if (lower === CHECK_VERB) {
-                await deps.prompt(
-                    sessionID,
-                    checkLakes(runtime, undefined).content,
-                );
+                await deps.prompt(sessionID, checkLakes(runtime, undefined).content);
                 return;
             }
             const query = lower === SEARCH_VERB ? rest.join(" ") : text;
@@ -318,9 +311,7 @@ export default Plugin.define({
             "perLakeQuota",
             DEFAULT_PER_LAKE_QUOTA,
         );
-        const lakes = createLakes(
-            resolveLakes(options, ctx.location.directory),
-        );
+        const lakes = createLakes(resolveLakes(options, ctx.location.directory));
         const search = () => [
             ...lakes.flatMap((lake) => lake.collect()),
             ...collectReadmes(

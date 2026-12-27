@@ -18,7 +18,7 @@ Summary: trial-cases.json D01 (`docsCriterion.verbs:["help"]`) is rejected by th
 - Validation is corpus-wide (`loadCases` validates every entry), so even
   selecting a single valid case refuses:
   `node tests/fixtures/placement-harness/harness.mts generate R01 …
---fixture tests/fixtures/trial-cases.json` →
+  --fixture tests/fixtures/trial-cases.json` →
   `corpus …: case "D01" is malformed: paths gate read targets…`.
 - Nothing under `tests/` loads `trial-cases.json`, so the 634-test suite
   never sees the fixture harness collision — both stayed green while the

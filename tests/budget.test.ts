@@ -160,9 +160,7 @@ describe("model-facing prose budget", () => {
     // One setup for the whole suite: registration is what is measured.
     const pending = registered(directory);
 
-    process.on("exit", () =>
-        rmSync(directory, { recursive: true, force: true }),
-    );
+    process.on("exit", () => rmSync(directory, { recursive: true, force: true }));
 
     it("keeps the native description within its ceiling", async () => {
         // Arrange
@@ -219,8 +217,7 @@ describe("model-facing prose budget", () => {
         // Assert
         assert.ok(
             body.length <= BUDGETS.skillBody,
-            `SKILL.md is ${body.length} chars, over the ` +
-                `${BUDGETS.skillBody} ceiling`,
+            `SKILL.md is ${body.length} chars, over the ` + `${BUDGETS.skillBody} ceiling`,
         );
     });
 
@@ -269,10 +266,7 @@ describe("model-facing prose budget", () => {
         // Assert
         const payload = discovered.join(" ").length;
 
-        assert.ok(
-            discovered.includes(huge),
-            "the nested synthetic annotation was not measured",
-        );
+        assert.ok(discovered.includes(huge), "the nested synthetic annotation was not measured");
         assert.ok(
             payload > BUDGETS.descriptionPlusAnnotations,
             `synthetic annotation payload is ${payload} chars; the measurement ` +
@@ -302,8 +296,7 @@ describe("model-facing prose budget", () => {
         // Assert
         assert.ok(native, "the native tool was not registered");
         const payload =
-            native.description.length +
-            annotationDescriptions(DOCS_INPUT).join(" ").length;
+            native.description.length + annotationDescriptions(DOCS_INPUT).join(" ").length;
         assert.ok(
             payload <= BUDGETS.descriptionPlusAnnotations,
             `description + annotations are ${payload} chars, over the ` +

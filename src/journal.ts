@@ -55,9 +55,7 @@ export function journalOperation(record: OperationJournalRecord): void {
     if (key === undefined || key === "") return;
     try {
         const body = { ...record };
-        const mac = createHmac("sha256", key)
-            .update(JSON.stringify(body), "utf8")
-            .digest("hex");
+        const mac = createHmac("sha256", key).update(JSON.stringify(body), "utf8").digest("hex");
         appendText({ path, text: `${JSON.stringify({ ...body, mac })}\n` });
     } catch {
         // Measured is best-effort: a journal write must never fail a tool.

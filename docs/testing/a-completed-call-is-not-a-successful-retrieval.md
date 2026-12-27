@@ -56,7 +56,7 @@ Summary: A docs gate needs one operation's own evidence of a successful retrieva
   4,400+ character successful knowledge read with the revision envelope
   beyond the display cap (with and without the result envelope), and a
   161-character wiki read (`wiki:onboarding.md`, metadata `read/lake/
-path`, no revision) — both rejected by the pre-fix truncation-only
+  path`, no revision) — both rejected by the pre-fix truncation-only
   rules, both graded as successful retrievals now.
 - The count counterexample rows: a verbs-only gate satisfied by one
   successful read and refused by a failed one; a floor-only criterion

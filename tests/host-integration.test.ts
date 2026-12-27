@@ -62,10 +62,11 @@ function packedInstall(root: string): string {
     const pack = run("npm", ["pack", "--json", REPO], root);
     assert.equal(pack.status, 0, pack.stderr);
     const parsed = JSON.parse(pack.stdout) as
-        Array<{ filename?: string }> | Record<string, { filename?: string }>;
-    const entry = (
-        Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0]
-    ) as { filename?: string } | undefined;
+        | Array<{ filename?: string }>
+        | Record<string, { filename?: string }>;
+    const entry = (Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0]) as
+        | { filename?: string }
+        | undefined;
     const tarball = entry?.filename;
     assert.ok(tarball, "npm pack named a tarball");
     // The extraction lands outside a node_modules ancestor: Node refuses
@@ -77,11 +78,9 @@ function packedInstall(root: string): string {
     run("tar", ["xzf", tarball, "-C", pkg, "--strip-components=1"], root);
     assert.ok(existsSync(join(pkg, "src", "index.ts")), "extraction layout");
     for (const dep of ["@opencode", "effect"]) {
-        cpSync(
-            join(REPO, "node_modules", dep),
-            join(pkg, "node_modules", dep),
-            { recursive: true },
-        );
+        cpSync(join(REPO, "node_modules", dep), join(pkg, "node_modules", dep), {
+            recursive: true,
+        });
     }
     return pkg;
 }
@@ -126,20 +125,17 @@ async function loadPlugin(pkg: string, spec: LakeSpec) {
         options: { lakes: [spec] },
         location: { directory: tempDir("project") },
         tool: {
-            transform: async (
-                fn: (editor: { add: (t: never) => void }) => void,
-            ) => fn({ add: (t) => editors.tools.push(t as never) }),
+            transform: async (fn: (editor: { add: (t: never) => void }) => void) =>
+                fn({ add: (t) => editors.tools.push(t as never) }),
             hook: async () => undefined,
         },
         command: {
-            transform: async (
-                fn: (editor: { add: (c: never) => void }) => void,
-            ) => fn({ add: (c) => editors.commands.push(c as never) }),
+            transform: async (fn: (editor: { add: (c: never) => void }) => void) =>
+                fn({ add: (c) => editors.commands.push(c as never) }),
         },
         skill: {
-            transform: async (
-                fn: (editor: { add: (s: never) => void }) => void,
-            ) => fn({ add: (s) => editors.skills.push(s as never) }),
+            transform: async (fn: (editor: { add: (s: never) => void }) => void) =>
+                fn({ add: (s) => editors.skills.push(s as never) }),
         },
         session: {
             hook: async () => undefined,
@@ -148,9 +144,7 @@ async function loadPlugin(pkg: string, spec: LakeSpec) {
             },
         },
     };
-    const loaded = (await import(
-        pathToFileURL(join(pkg, "src", "index.ts")).href
-    )) as {
+    const loaded = (await import(pathToFileURL(join(pkg, "src", "index.ts")).href)) as {
         default: { setup: (ctx: unknown) => Promise<void> };
     };
     await loaded.default.setup(ctx);
@@ -158,13 +152,8 @@ async function loadPlugin(pkg: string, spec: LakeSpec) {
 }
 
 const surface = (editors: Editors, name: string) =>
-    editors.tools.find(
-        (tool) => (tool as { name?: string }).name === name,
-    ) as unknown as {
-        execute: (
-            input: unknown,
-            extra: unknown,
-        ) => Promise<{ content: unknown }>;
+    editors.tools.find((tool) => (tool as { name?: string }).name === name) as unknown as {
+        execute: (input: unknown, extra: unknown) => Promise<{ content: unknown }>;
     };
 
 const text = (result: { content: unknown }) => String(result.content);
@@ -178,12 +167,7 @@ describe("packed installation, away from the checkout", () => {
     // missing member.
     it("the pack carries the runtime skill and convention beside the entry", () => {
         // Act & Assert
-        for (const rel of [
-            "src/index.ts",
-            "src/SKILL.md",
-            "CONVENTION.md",
-            "package.json",
-        ]) {
+        for (const rel of ["src/index.ts", "src/SKILL.md", "CONVENTION.md", "package.json"]) {
             assert.ok(existsSync(join(pkg, rel)), rel + " must ship");
         }
 
@@ -200,9 +184,7 @@ describe("packed installation, away from the checkout", () => {
         const { editors } = await loadPlugin(pkg, tempLake(root));
 
         // Act
-        const names = editors.tools.map(
-            (tool) => (tool as { name?: string }).name,
-        );
+        const names = editors.tools.map((tool) => (tool as { name?: string }).name);
 
         // Assert
         assert.deepEqual(names.sort(), ["docs", "docs_search"]);
@@ -325,16 +307,11 @@ describe("packed installation, away from the checkout", () => {
         );
 
         // Act
-        const read = await docs.execute(
-            { read: "kk/alias-roundtrip-one.md" },
-            null,
-        );
+        const read = await docs.execute({ read: "kk/alias-roundtrip-one.md" }, null);
 
         // Assert
         const token =
-            [...text(read).matchAll(/docs: revision ([0-9a-f]{64}) —/g)].at(
-                -1,
-            )?.[1] ?? "";
+            [...text(read).matchAll(/docs: revision ([0-9a-f]{64}) —/g)].at(-1)?.[1] ?? "";
         assert.ok(token.length === 64, "read surfaces a usable revision token");
     });
 
@@ -357,14 +334,9 @@ describe("packed installation, away from the checkout", () => {
             },
             null,
         );
-        const read = await docs.execute(
-            { read: "kk/alias-roundtrip-one.md" },
-            null,
-        );
+        const read = await docs.execute({ read: "kk/alias-roundtrip-one.md" }, null);
         const token =
-            [...text(read).matchAll(/docs: revision ([0-9a-f]{64}) —/g)].at(
-                -1,
-            )?.[1] ?? "";
+            [...text(read).matchAll(/docs: revision ([0-9a-f]{64}) —/g)].at(-1)?.[1] ?? "";
 
         // Act
         const replace = await docs.execute(
@@ -407,14 +379,9 @@ describe("packed installation, away from the checkout", () => {
             },
             null,
         );
-        const read = await docs.execute(
-            { read: "kk/alias-roundtrip-one.md" },
-            null,
-        );
+        const read = await docs.execute({ read: "kk/alias-roundtrip-one.md" }, null);
         const token =
-            [...text(read).matchAll(/docs: revision ([0-9a-f]{64}) —/g)].at(
-                -1,
-            )?.[1] ?? "";
+            [...text(read).matchAll(/docs: revision ([0-9a-f]{64}) —/g)].at(-1)?.[1] ?? "";
         await docs.execute(
             {
                 add: {
@@ -465,10 +432,7 @@ describe("packed installation, away from the checkout", () => {
         const docs = surface(editors, "docs");
 
         // Act
-        const badLake = await docs.execute(
-            { read: "nope/missing.md", lake: "absent" },
-            null,
-        );
+        const badLake = await docs.execute({ read: "nope/missing.md", lake: "absent" }, null);
 
         // Assert
         assert.match(text(badLake), /no lake named/i);
@@ -554,11 +518,7 @@ describe("deterministic size ladder through both surfaces", () => {
         // Act & Assert
         for (const [blocks, word] of rungs) {
             const lastLine = "- Byte ladder " + word + " observation.\n";
-            const body =
-                "# Byte ladder " +
-                word +
-                "\n\n### Facts\n\n" +
-                lastLine.repeat(blocks);
+            const body = "# Byte ladder " + word + "\n\n### Facts\n\n" + lastLine.repeat(blocks);
             const add = await docs.execute(
                 {
                     add: {
@@ -581,10 +541,7 @@ describe("deterministic size ladder through both surfaces", () => {
                     " add returns a revision via the native surface — got: " +
                     addText.slice(0, 140),
             );
-            const onDisk = readFileSync(
-                join(spec.root, "big/byte-ladder-" + word + ".md"),
-                "utf8",
-            );
+            const onDisk = readFileSync(join(spec.root, "big/byte-ladder-" + word + ".md"), "utf8");
             assert.ok(
                 onDisk.includes(lastLine.trim()),
                 word + " stores the complete body (" + body.length + " bytes)",
@@ -617,10 +574,7 @@ describe("deterministic size ladder through both surfaces", () => {
                             Summary: "Size rung " + word + ".",
                         },
                         body:
-                            "# Byte ladder " +
-                            word +
-                            "\n\n### Facts\n\n" +
-                            lastLine.repeat(blocks),
+                            "# Byte ladder " + word + "\n\n### Facts\n\n" + lastLine.repeat(blocks),
                     },
                 },
                 null,
@@ -631,10 +585,7 @@ describe("deterministic size ladder through both surfaces", () => {
         // The twin surface reaches the same stored bytes: a full-exact read
         // round trip per rung.
         for (const [, word] of rungs) {
-            const read = await twin.execute(
-                { read: "big/byte-ladder-" + word + ".md" },
-                null,
-            );
+            const read = await twin.execute({ read: "big/byte-ladder-" + word + ".md" }, null);
             assert.ok(
                 text(read).includes("# Byte ladder " + word),
                 word + " round trip through the twin serves the exact content",
@@ -668,18 +619,12 @@ describe("deterministic size ladder through both surfaces", () => {
             },
             null,
         );
-        const fresh = await twin.execute(
-            { read: "big/byte-ladder-fermion.md" },
-            null,
-        );
+        const fresh = await twin.execute({ read: "big/byte-ladder-fermion.md" }, null);
         const token =
             text(fresh)
                 .match(/docs: revision ([0-9a-f]{64}) —/)
                 ?.at(1) ?? "";
-        assert.ok(
-            token.length === 64,
-            "the twin surface returns the stored revision",
-        );
+        assert.ok(token.length === 64, "the twin surface returns the stored revision");
         const appended =
             "# Byte ladder fermion\n\n### Facts\n\n" +
             "- Byte ladder fermion observation.\n".repeat(32768) +
@@ -706,10 +651,9 @@ describe("deterministic size ladder through both surfaces", () => {
         // Assert
         assert.match(text(replace).slice(0, 160), /docs: revision/);
         assert.ok(
-            readFileSync(
-                join(spec.root, "big/byte-ladder-fermion.md"),
-                "utf8",
-            ).includes("An extra observation from the twin."),
+            readFileSync(join(spec.root, "big/byte-ladder-fermion.md"), "utf8").includes(
+                "An extra observation from the twin.",
+            ),
             "the replace through the twin surface stored the new bytes",
         );
     });

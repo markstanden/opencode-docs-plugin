@@ -96,8 +96,7 @@ export const DOCS_INPUT = Schema.Struct({
                 Keywords: Schema.Array(Schema.String),
                 Summary: Schema.String,
             }).annotate({
-                description:
-                    "Front-matter metadata, serialised; all three required, never blank.",
+                description: "Front-matter metadata, serialised; all three required, never blank.",
             }),
             body: Schema.String.annotate({
                 description:
@@ -336,9 +335,7 @@ function headingText(line: string): string | null {
     if (heading === null) {
         return null;
     }
-    const text = stripTrailingHashes(
-        line.slice(heading[0].length).replaceAll("`", ""),
-    ).trim();
+    const text = stripTrailingHashes(line.slice(heading[0].length).replaceAll("`", "")).trim();
     return text === "" ? null : text;
 }
 
@@ -391,10 +388,7 @@ export function isInlineLinkStart(text: string, index: number): boolean {
 }
 
 /** The `](` and `)` bounds of the inline link at `start`, or null. */
-function inlineLinkBounds(
-    text: string,
-    start: number,
-): { close: number; end: number } | null {
+function inlineLinkBounds(text: string, start: number): { close: number; end: number } | null {
     const close = text.indexOf("](", start + 1);
     if (close === -1) {
         return null;
@@ -440,15 +434,7 @@ export function withoutFences(body: string): string {
 }
 
 /** Block prefixes that are never a wiki summary. */
-export const SUMMARY_SKIP_PREFIXES = [
-    "#",
-    "|",
-    ">",
-    "<",
-    "---",
-    ":::",
-    "![",
-] as const;
+export const SUMMARY_SKIP_PREFIXES = ["#", "|", ">", "<", "---", ":::", "!["] as const;
 
 /** Whether a blank-line-separated block is prose worth summarising. */
 export function isSummaryBlock(block: string): boolean {
@@ -530,11 +516,7 @@ export function toEntry(
         profile?: LakeProfile;
     } = {},
 ): DocEntry {
-    const {
-        lake = "",
-        class: docClass = "repo",
-        profile = "knowledge",
-    } = options;
+    const { lake = "", class: docClass = "repo", profile = "knowledge" } = options;
     const { meta, body } = parseFrontMatter(raw);
     return {
         path,

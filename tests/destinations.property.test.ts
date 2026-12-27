@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import {
-    existsSync,
-    mkdtempSync,
-    readFileSync,
-    readdirSync,
-    rmSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -15,12 +9,7 @@ import fc from "fast-check";
 import { createDocsTool, createLakes, type LakeSpec } from "../src/index.ts";
 import { PROPERTY_SEED } from "./property-seed.ts";
 
-const REFUSAL_KINDS = [
-    "unknown",
-    "read-only-repo",
-    "wiki",
-    "missing-root",
-] as const;
+const REFUSAL_KINDS = ["unknown", "read-only-repo", "wiki", "missing-root"] as const;
 type RefusalKind = (typeof REFUSAL_KINDS)[number];
 
 /**
@@ -30,12 +19,10 @@ type RefusalKind = (typeof REFUSAL_KINDS)[number];
 const refusalCaseArbitrary = fc.record({
     kind: fc.constantFrom(...REFUSAL_KINDS),
     token: fc
-        .array(
-            fc.constantFrom(
-                ..."abcdefghijklmnopqrstuvwxyz0123456789".split(""),
-            ),
-            { minLength: 1, maxLength: 8 },
-        )
+        .array(fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789".split("")), {
+            minLength: 1,
+            maxLength: 8,
+        })
         .map((chars) => chars.join("")),
 });
 
@@ -79,11 +66,7 @@ function snapshot(root: string): Map<string, string> {
  * Whether the refusal text names the documented reason for the selected
  * explicit lake.
  */
-function isRefusalMessageFor(
-    kind: RefusalKind,
-    selectedName: string,
-    content: string,
-): boolean {
+function isRefusalMessageFor(kind: RefusalKind, selectedName: string, content: string): boolean {
     switch (kind) {
         case "unknown":
             return content.includes(`no lake named '${selectedName}'`);
@@ -108,9 +91,7 @@ function isUnchangedSnapshot(
     if (before.size !== after.size) {
         return false;
     }
-    return [...before].every(
-        ([path, contents]) => after.get(path) === contents,
-    );
+    return [...before].every(([path, contents]) => after.get(path) === contents);
 }
 
 interface RefusalFixture {
@@ -135,10 +116,7 @@ function buildRefusalFixture(kind: RefusalKind, token: string): RefusalFixture {
         lakeClass: LakeSpec["class"],
         options: { missing?: boolean; writable?: boolean } = {},
     ): LakeSpec => {
-        const root =
-            options.missing === true
-                ? join(tempDir(), "absent", name)
-                : tempDir();
+        const root = options.missing === true ? join(tempDir(), "absent", name) : tempDir();
         return {
             name,
             class: lakeClass,
@@ -195,10 +173,7 @@ it("createDocsTool_ForAnyUnusableExplicitLake_RefusesWithoutWriting", async () =
                 const before = fixture.roots.map(({ before }) => before);
                 const after = fixture.roots.map(({ root }) => snapshot(root));
                 const unchanged = after.every((snapshotNow, index) =>
-                    isUnchangedSnapshot(
-                        before[index] ?? new Map(),
-                        snapshotNow,
-                    ),
+                    isUnchangedSnapshot(before[index] ?? new Map(), snapshotNow),
                 );
                 assert.equal(
                     isRefusedWrite(result.metadata?.written),
@@ -210,11 +185,7 @@ it("createDocsTool_ForAnyUnusableExplicitLake_RefusesWithoutWriting", async () =
                     true,
                     `missing ${kind} refusal reason in: ${content}`,
                 );
-                assert.equal(
-                    unchanged,
-                    true,
-                    "every lake root is byte-identical after refusal",
-                );
+                assert.equal(unchanged, true, "every lake root is byte-identical after refusal");
             } finally {
                 for (const dir of fixture.cleanup) {
                     rmSync(dir, { recursive: true, force: true });
@@ -255,72 +226,43 @@ const MUTATIONS: MutationCase[] = [
     {
         because: "control: the unknown-lake refusal names the selected lake",
         expected: true,
-        judge: () =>
-            isRefusalMessageFor(
-                "unknown",
-                "nope",
-                "no lake named 'nope' is configured.",
-            ),
+        judge: () => isRefusalMessageFor("unknown", "nope", "no lake named 'nope' is configured."),
     },
     {
         because: "control: a read-only repo refusal names read-only",
         expected: true,
-        judge: () =>
-            isRefusalMessageFor(
-                "read-only-repo",
-                "archive",
-                "lake archive is read-only.",
-            ),
+        judge: () => isRefusalMessageFor("read-only-repo", "archive", "lake archive is read-only."),
     },
     {
         because: "control: a wiki refusal names read-only",
         expected: true,
-        judge: () =>
-            isRefusalMessageFor("wiki", "wiki", "wiki lake is read-only."),
+        judge: () => isRefusalMessageFor("wiki", "wiki", "wiki lake is read-only."),
     },
     {
         because: "control: a missing root refusal names the missing root",
         expected: true,
-        judge: () =>
-            isRefusalMessageFor(
-                "missing-root",
-                "ghost",
-                "root does not exist.",
-            ),
+        judge: () => isRefusalMessageFor("missing-root", "ghost", "root does not exist."),
     },
     {
         because: "a candidate fallback message must be rejected",
         expected: false,
         judge: () =>
-            isRefusalMessageFor(
-                "unknown",
-                "nope",
-                "no writable knowledge lake is configured",
-            ),
+            isRefusalMessageFor("unknown", "nope", "no writable knowledge lake is configured"),
     },
     {
-        because:
-            "a read-only refusal without the read-only reason must be rejected",
+        because: "a read-only refusal without the read-only reason must be rejected",
         expected: false,
-        judge: () =>
-            isRefusalMessageFor(
-                "read-only-repo",
-                "archive",
-                "lake archive is writable.",
-            ),
+        judge: () => isRefusalMessageFor("read-only-repo", "archive", "lake archive is writable."),
     },
     {
         because: "a wiki refusal without the read-only reason must be rejected",
         expected: false,
-        judge: () =>
-            isRefusalMessageFor("wiki", "wiki", "wiki lake is writable."),
+        judge: () => isRefusalMessageFor("wiki", "wiki", "wiki lake is writable."),
     },
     {
-        because:
-            "a missing-root refusal without the missing reason must be rejected",
+        because: "a missing-root refusal without the missing reason must be rejected",
         expected: false,
-        judge: () =>
-            isRefusalMessageFor("missing-root", "ghost", "root exists."),
+        judge: () => isRefusalMessageFor("missing-root", "ghost", "root exists."),
     },
     {
         because: "control: a refused write is accepted by the write clause",
@@ -348,8 +290,7 @@ const MUTATIONS: MutationCase[] = [
         judge: () => isUnchangedSnapshot(UNCHANGED_BEFORE, CHANGED_AFTER),
     },
     {
-        because:
-            "an added directory or file entry must be rejected by the unchanged clause",
+        because: "an added directory or file entry must be rejected by the unchanged clause",
         expected: false,
         judge: () =>
             isUnchangedSnapshot(
@@ -361,9 +302,9 @@ const MUTATIONS: MutationCase[] = [
 
 it("createDocsTool_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

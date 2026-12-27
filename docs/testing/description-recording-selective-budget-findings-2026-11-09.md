@@ -458,7 +458,7 @@ twenty judge model steps; the workhorse used 333 steps across forty trials.
 - Exact description, twin, budget, prompt, rubric, config, fixture and
   permission identities across both arms.
 - `npm test` 705/705 and `npm run typecheck` in both arms; `defined comply
---full` at the starting source and with each arm's files.
+  --full` at the starting source and with each arm's files.
 - Four unjudged first-attempt controls, then forty fresh natural sessions in
   the frozen schedule, then twenty first-attempt judges.
 - Integrity: 40/40 plugin load, cwd/PWD/host cwd, arm hash, commit, prompt,

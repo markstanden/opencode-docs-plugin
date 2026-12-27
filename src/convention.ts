@@ -15,14 +15,7 @@ import {
     type DocMetadata,
     type LakeProfile,
 } from "./metadata.ts";
-import {
-    MAX_RESULTS,
-    MIN_TERM_LENGTH,
-    byScore,
-    matches,
-    render,
-    termsOf,
-} from "./ranking.ts";
+import { MAX_RESULTS, MIN_TERM_LENGTH, byScore, matches, render, termsOf } from "./ranking.ts";
 import { compareText, uncollectedSegment } from "./collection-pure.ts";
 
 /**
@@ -73,8 +66,7 @@ export function blankRequiredField(metadata: DocMetadata): string | null {
     for (const { name } of FRONT_MATTER_FIELDS) {
         const value = metadata[name];
         const blank = Array.isArray(value)
-            ? value.length === 0 ||
-              value.some((keyword) => keyword.trim() === "")
+            ? value.length === 0 || value.some((keyword) => keyword.trim() === "")
             : typeof value === "string" && value.trim() === "";
         if (blank) {
             return name;
@@ -110,10 +102,7 @@ export function modeOf(add: DocsAdd): AddMode | { reason: string } {
  * @returns True when a non-blank override explanation is present.
  */
 export function overrideGiven(add: DocsAdd): boolean {
-    return (
-        typeof add.allowNearTwinReason === "string" &&
-        add.allowNearTwinReason.trim() !== ""
-    );
+    return typeof add.allowNearTwinReason === "string" && add.allowNearTwinReason.trim() !== "";
 }
 
 /**
@@ -122,9 +111,7 @@ export function overrideGiven(add: DocsAdd): boolean {
  * @param given The trimmed, non-empty `path` the caller supplied.
  * @returns The root-relative target path, or the refusal reason.
  */
-export function explicitTarget(
-    given: string,
-): { path: string } | { reason: string } {
+export function explicitTarget(given: string): { path: string } | { reason: string } {
     if (
         given.startsWith("/") ||
         given.includes("..") ||
@@ -208,10 +195,7 @@ export function resolvedTargetOf(
  * @param keywords The doc's Keywords.
  * @returns The raw identity query.
  */
-export function identityQuery(
-    title: string,
-    keywords: readonly string[],
-): string {
+export function identityQuery(title: string, keywords: readonly string[]): string {
     return [title, ...keywords].join(" ");
 }
 
@@ -251,11 +235,7 @@ export function reconcileQuery(add: DocsAdd): string {
  * @param entries The docs to test, already excluding the doc itself.
  * @returns The ranked near-twins.
  */
-export function nearTwins(
-    query: string,
-    area: string,
-    entries: readonly DocEntry[],
-): DocEntry[] {
+export function nearTwins(query: string, area: string, entries: readonly DocEntry[]): DocEntry[] {
     return byScore(
         entries.filter((doc) => doc.area === area && matches(doc, query)),
         termsOf(query),
@@ -271,18 +251,11 @@ export function nearTwins(
  * @param entries The current docs.
  * @returns The refusal, or null.
  */
-export function nearTwinRefusal(
-    add: DocsAdd,
-    entries: readonly DocEntry[],
-): AddOutcome | null {
+export function nearTwinRefusal(add: DocsAdd, entries: readonly DocEntry[]): AddOutcome | null {
     if (add.mode !== "create" || overrideGiven(add)) {
         return null;
     }
-    const nearTwinDocs = nearTwins(
-        reconcileQuery(add),
-        add.metadata.Area,
-        entries,
-    );
+    const nearTwinDocs = nearTwins(reconcileQuery(add), add.metadata.Area, entries);
     if (nearTwinDocs.length === 0) {
         return null;
     }
@@ -310,15 +283,9 @@ export function overrideRefusal(add: DocsAdd): string | null {
         return null;
     }
     if (add.mode === "replace") {
-        return (
-            "allowNearTwinReason is create-only; replace has no " +
-            "near-twin guard to bypass."
-        );
+        return "allowNearTwinReason is create-only; replace has no " + "near-twin guard to bypass.";
     }
-    if (
-        typeof add.allowNearTwinReason !== "string" ||
-        add.allowNearTwinReason.trim() === ""
-    ) {
+    if (typeof add.allowNearTwinReason !== "string" || add.allowNearTwinReason.trim() === "") {
         return (
             "allowNearTwinReason must be a non-blank explanation of why " +
             "this doc is distinct from its near-twin."
@@ -371,11 +338,7 @@ export function multilineMetadataField(metadata: DocMetadata): string | null {
     for (const { name } of FRONT_MATTER_FIELDS) {
         const value = metadata[name];
         const pieces = Array.isArray(value) ? value : [value];
-        if (
-            pieces.some(
-                (piece) => typeof piece === "string" && /[\r\n]/.test(piece),
-            )
-        ) {
+        if (pieces.some((piece) => typeof piece === "string" && /[\r\n]/.test(piece))) {
             return name;
         }
     }
@@ -488,9 +451,7 @@ export function prepareAdd(
     }
 
     const neighbours = entries
-        .filter(
-            (doc) => doc.area === add.metadata.Area && doc.path !== target.path,
-        )
+        .filter((doc) => doc.area === add.metadata.Area && doc.path !== target.path)
         .slice(0, MAX_RESULTS);
     return {
         action: "write",
@@ -512,10 +473,7 @@ export const DEFAULT_MAX_DOC_LINES = 200;
  * @param limit The configured line limit; `0` disables.
  * @returns Zero or one note.
  */
-export function longDocNotes(
-    body: string,
-    limit = DEFAULT_MAX_DOC_LINES,
-): string[] {
+export function longDocNotes(body: string, limit = DEFAULT_MAX_DOC_LINES): string[] {
     if (limit <= 0) {
         return [];
     }
@@ -549,12 +507,8 @@ export const CLAIM_SECTIONS = [
  * @returns True when a claim-section heading is present.
  */
 export function hasClaimSection(body: string): boolean {
-    const claims = new Set(
-        CLAIM_SECTIONS.map((section) => section.toLowerCase()),
-    );
-    return scanBody(body).headings.some((heading) =>
-        claims.has(heading.toLowerCase()),
-    );
+    const claims = new Set(CLAIM_SECTIONS.map((section) => section.toLowerCase()));
+    return scanBody(body).headings.some((heading) => claims.has(heading.toLowerCase()));
 }
 
 /**
@@ -567,12 +521,10 @@ export function hasClaimSection(body: string): boolean {
  */
 export function blankMetaFields(meta: Record<string, string>): string[] {
     const blank = (name: string, value: string | undefined): boolean =>
-        name === "Keywords"
-            ? splitKeywords(value ?? "").length === 0
-            : (value ?? "").trim() === "";
-    return FRONT_MATTER_FIELDS.filter(({ name }) =>
-        blank(name, meta[name]),
-    ).map(({ name }) => name);
+        name === "Keywords" ? splitKeywords(value ?? "").length === 0 : (value ?? "").trim() === "";
+    return FRONT_MATTER_FIELDS.filter(({ name }) => blank(name, meta[name])).map(
+        ({ name }) => name,
+    );
 }
 
 /**
@@ -597,19 +549,14 @@ export function validateDoc(path: string, raw: string): string[] {
         findings.push(`${name} is required and must not be blank.`);
     }
     if (meta.Date !== undefined) {
-        findings.push(
-            "hand-maintained `Date` — the date is derived by git, never written.",
-        );
+        findings.push("hand-maintained `Date` — the date is derived by git, never written.");
     }
     if (!hasClaimSection(body)) {
         findings.push(
             "no claim section (Facts / Inferred / Tested / Failed approaches / Open questions).",
         );
     }
-    const query = identityQuery(
-        titleOf(path, body),
-        splitKeywords(meta.Keywords ?? ""),
-    );
+    const query = identityQuery(titleOf(path, body), splitKeywords(meta.Keywords ?? ""));
     if (!hasDistinctiveIdentity(query)) {
         findings.push(
             `the H1 and Keywords carry no term of MIN_TERM_LENGTH ` +
@@ -625,9 +572,7 @@ export function validateDoc(path: string, raw: string): string[] {
  * @param entries The docs to test.
  * @returns Path-ordered `[doc, twin]` pairs.
  */
-export function nearTwinPairs(
-    entries: readonly DocEntry[],
-): Array<[DocEntry, DocEntry]> {
+export function nearTwinPairs(entries: readonly DocEntry[]): Array<[DocEntry, DocEntry]> {
     const pairs = new Map<string, [DocEntry, DocEntry]>();
     for (const doc of entries) {
         const query = identityQuery(doc.title, doc.keywords);
@@ -645,10 +590,7 @@ export function nearTwinPairs(
 /**
  * The stack after one relative link segment, or null when `..` escapes it.
  */
-function resolveSegment(
-    stack: readonly string[],
-    segment: string,
-): string[] | null {
+function resolveSegment(stack: readonly string[], segment: string): string[] | null {
     if (segment === "" || segment === ".") {
         return [...stack];
     }
@@ -708,9 +650,7 @@ export function inlineLinkAt(line: string, start: number): InlineLink | null {
 }
 
 /** Whether a parsed link destination is worth collecting. */
-function hasDestination(
-    destination: string | undefined,
-): destination is string {
+function hasDestination(destination: string | undefined): destination is string {
     return destination !== undefined && destination !== "";
 }
 
@@ -719,9 +659,7 @@ export function inlineTargets(line: string): string[] {
     const targets: string[] = [];
     let index = 0;
     while (index < line.length) {
-        const link = isInlineLinkStart(line, index)
-            ? inlineLinkAt(line, index)
-            : null;
+        const link = isInlineLinkStart(line, index) ? inlineLinkAt(line, index) : null;
         if (link === null) {
             index += 1;
             continue;
@@ -827,11 +765,7 @@ export function linkFindings(
  * @param maxDocLines The body line limit; `0` disables the length note.
  * @returns The note lines, without the path prefix.
  */
-export function docNotes(
-    path: string,
-    raw: string,
-    maxDocLines = DEFAULT_MAX_DOC_LINES,
-): string[] {
+export function docNotes(path: string, raw: string, maxDocLines = DEFAULT_MAX_DOC_LINES): string[] {
     const { meta, body } = parseFrontMatter(raw);
     const notes: string[] = [];
     for (const field of ["Status", "Supersedes"] as const) {
@@ -842,11 +776,7 @@ export function docNotes(
             );
         }
     }
-    notes.push(
-        ...longDocNotes(body, maxDocLines).map((note) =>
-            note.replace(/^note: /, ""),
-        ),
-    );
+    notes.push(...longDocNotes(body, maxDocLines).map((note) => note.replace(/^note: /, "")));
     return notes;
 }
 
@@ -876,9 +806,7 @@ export function checkOne(
     },
 ): DocCheck {
     const raw = read(entry.path);
-    const findings = validateDoc(entry.path, raw).map(
-        (finding) => `${entry.path}: ${finding}`,
-    );
+    const findings = validateDoc(entry.path, raw).map((finding) => `${entry.path}: ${finding}`);
     if (options.exists !== undefined) {
         findings.push(
             ...linkFindings(entry.path, raw, options.exists).map(
@@ -896,8 +824,7 @@ export function checkOne(
 export function nearTwinFindings(entries: readonly DocEntry[]): string[] {
     return nearTwinPairs(entries).map(
         ([doc, twin]) =>
-            `${doc.path} and ${twin.path}: near-twins — reconcile ` +
-            "(merge, or repoint one).",
+            `${doc.path} and ${twin.path}: near-twins — reconcile ` + "(merge, or repoint one).",
     );
 }
 
@@ -933,10 +860,7 @@ export function checkDocs(
         advisory.push(...report.notes);
     }
     findings.push(...nearTwinFindings(entries));
-    const head =
-        findings.length === 0
-            ? `All ${entries.length} docs comply.`
-            : findings.join("\n");
+    const head = findings.length === 0 ? `All ${entries.length} docs comply.` : findings.join("\n");
     if (advisory.length === 0) {
         return head;
     }

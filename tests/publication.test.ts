@@ -92,10 +92,7 @@ interface ChildResult {
 }
 
 /** Run one child with its config and payload, parsing its final JSON line. */
-function runChild(
-    config: Record<string, unknown>,
-    payload: unknown,
-): Promise<ChildResult> {
+function runChild(config: Record<string, unknown>, payload: unknown): Promise<ChildResult> {
     return new Promise((resolve, reject) => {
         const child = spawn(
             process.execPath,
@@ -125,11 +122,7 @@ function runChild(
                 const line = stdout.trim().split("\n").at(-1) ?? "";
                 resolve(JSON.parse(line) as ChildResult);
             } catch (error) {
-                reject(
-                    new Error(
-                        `child exited ${code}: ${stderr || stdout || String(error)}`,
-                    ),
-                );
+                reject(new Error(`child exited ${code}: ${stderr || stdout || String(error)}`));
             }
         });
         child.on("error", (error) => {
@@ -239,16 +232,8 @@ describe("cross-process publication", () => {
             readyPath: join(run, "ready-b"),
             goPath: join(run, "go-b"),
         };
-        const outerPayload = replaceAdd(
-            "nested/aa/doc.md",
-            revisionOf(raw),
-            "- Outer version.\n",
-        );
-        const innerPayload = replaceAdd(
-            "aa/doc.md",
-            revisionOf(raw),
-            "- Inner version.\n",
-        );
+        const outerPayload = replaceAdd("nested/aa/doc.md", revisionOf(raw), "- Outer version.\n");
+        const innerPayload = replaceAdd("aa/doc.md", revisionOf(raw), "- Inner version.\n");
 
         // Act – the outer child runs to its verified pause, holding the lock;
         // the contender races the live lock; only then does the winner publish.
@@ -272,10 +257,7 @@ describe("cross-process publication", () => {
             /- Outer version\.\n$/,
             "the stored bytes are one complete submitted version",
         );
-        assert.doesNotMatch(
-            readFileSync(join(inner, "aa/doc.md"), "utf8"),
-            /- Inner version\./,
-        );
+        assert.doesNotMatch(readFileSync(join(inner, "aa/doc.md"), "utf8"), /- Inner version\./);
         assertClean(inner);
     });
 
@@ -319,10 +301,7 @@ describe("cross-process publication", () => {
         // outer-routed loser did not leave its own copy behind.
         const winners = results.filter((r) => r.metadata?.written === true);
         assert.equal(winners.length, 1);
-        assert.match(
-            readFileSync(join(inner, "aa/raced.md"), "utf8"),
-            /Seeded fact\.\n$/,
-        );
+        assert.match(readFileSync(join(inner, "aa/raced.md"), "utf8"), /Seeded fact\.\n$/);
         assert.equal(existsSync(join(outer, "aa/raced.md")), false);
         assertClean(inner);
     });
@@ -366,11 +345,7 @@ describe("cross-process publication", () => {
         // complete document — a reader here sees the open, not the bytes.
         assert.ok(observed.exists);
         assert.ok(observed.isFile);
-        assert.equal(
-            observed.bytes,
-            "",
-            "the creating file is empty at targetOpen",
-        );
+        assert.equal(observed.bytes, "", "the creating file is empty at targetOpen");
         // Completeness arrives with the writer; the sequence describes the
         // shown state no longer.
         assert.equal(
@@ -428,11 +403,7 @@ function lakeSpec(
 }
 
 /** A valid replace payload over `path` claiming `revision`. */
-function replaceAdd(
-    path: string,
-    revision: string,
-    body = "- Sent.\n",
-): unknown {
+function replaceAdd(path: string, revision: string, body = "- Sent.\n"): unknown {
     return {
         add: {
             mode: "replace",
@@ -477,11 +448,7 @@ function assertClean(root: string): void {
             const path = join(dir, item.name);
             if (item.isDirectory()) {
                 if (item.name === ".docs-lock") {
-                    assert.deepEqual(
-                        readdirSync(path),
-                        [],
-                        `lock files left behind in ${path}`,
-                    );
+                    assert.deepEqual(readdirSync(path), [], `lock files left behind in ${path}`);
                 } else {
                     walk(path);
                 }
@@ -506,10 +473,7 @@ function assertClean(root: string): void {
 function holdLock(routeTarget: string): string {
     const lockPath = targetLockPath(routeTarget);
     mkdirSync(dirname(lockPath), { recursive: true });
-    writeFileSync(
-        lockPath,
-        JSON.stringify({ pid: 999, acquiredAt: "manual-hold" }),
-    );
+    writeFileSync(lockPath, JSON.stringify({ pid: 999, acquiredAt: "manual-hold" }));
     return lockPath;
 }
 
@@ -545,19 +509,13 @@ describe("regressions against the reviewed implementation", () => {
         const raw = seed(root, "aa/doc.md", "A body.");
         const target = join(root, "aa/doc.md");
         for (const candidate of [0, 1, 2]) {
-            symlinkSync(
-                join(outside, "mine.md"),
-                `${target}.${process.pid}.${candidate}.tmp`,
-            );
+            symlinkSync(join(outside, "mine.md"), `${target}.${process.pid}.${candidate}.tmp`);
         }
         writeFileSync(join(outside, "mine.md"), "# precious external bytes\n");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
 
         // Act – a valid replacement crosses the poisoned temp names.
-        await tool.execute(
-            replaceAdd("aa/doc.md", revisionOf(raw)) as never,
-            {} as never,
-        );
+        await tool.execute(replaceAdd("aa/doc.md", revisionOf(raw)) as never, {} as never);
 
         // Assert – the external fixture and the symlinks survive untouched;
         // the operation either refused or landed on a fresh exclusive temp;
@@ -596,10 +554,7 @@ describe("regressions against the reviewed implementation", () => {
         });
 
         // Act
-        const result = await tool.execute(
-            createAdd("Destined") as never,
-            {} as never,
-        );
+        const result = await tool.execute(createAdd("Destined") as never, {} as never);
 
         // Assert – refused with every writable candidate named; nothing was
         // written anywhere and no content directories were created.
@@ -651,10 +606,7 @@ describe("route-independent exclusion", () => {
             lakes: createLakes([lakeSpec(inner, "inner")]),
         });
         const held = holdLock(join(outer, "nested/aa/doc.md"));
-        await innerTool.execute(
-            replaceAdd("aa/doc.md", revisionOf(raw)) as never,
-            {} as never,
-        );
+        await innerTool.execute(replaceAdd("aa/doc.md", revisionOf(raw)) as never, {} as never);
         unlinkSync(held);
 
         // Act
@@ -679,10 +631,7 @@ describe("route-independent exclusion", () => {
             lakes: createLakes([lakeSpec(real, "real")]),
         });
         const held = holdLock(join(alias, "link/aa/doc.md"));
-        assert.equal(
-            realpathSync(join(alias, "link/aa/doc.md")),
-            join(real, "aa/doc.md"),
-        );
+        assert.equal(realpathSync(join(alias, "link/aa/doc.md")), join(real, "aa/doc.md"));
 
         // Act
         const contender = await realTool.execute(
@@ -708,17 +657,11 @@ describe("route-independent exclusion", () => {
 
         // Act
         // A different physical target does not share the held lock.
-        const second = await tool.execute(
-            createAdd("Unrelated") as never,
-            {} as never,
-        );
+        const second = await tool.execute(createAdd("Unrelated") as never, {} as never);
 
         // Assert
         assert.equal(second.metadata?.written, true);
-        assert.match(
-            readFileSync(join(root, "aa/unrelated.md"), "utf8"),
-            /# Unrelated/,
-        );
+        assert.match(readFileSync(join(root, "aa/unrelated.md"), "utf8"), /# Unrelated/);
         assert.equal(existsSync(locked), true);
         assert.notEqual(
             targetLockPath(join(root, "aa/first.md")),
@@ -734,10 +677,7 @@ describe("route-independent exclusion", () => {
         const raw = seed(root, "aa/doc.md", "A body.");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
         // The winner replaced the doc while the loser held revision A.
-        writeFileSync(
-            join(root, "aa/doc.md"),
-            raw.replace("A body.", "Winner got here."),
-        );
+        writeFileSync(join(root, "aa/doc.md"), raw.replace("A body.", "Winner got here."));
         const held = holdLock(join(root, "aa/doc.md"));
 
         // Act
@@ -748,10 +688,7 @@ describe("route-independent exclusion", () => {
 
         // Assert – bounded refusal while held; the winner's bytes survive.
         assert.match(String(during.content), /holds the target lock/);
-        assert.match(
-            readFileSync(join(root, "aa/doc.md"), "utf8"),
-            /Winner got here\./,
-        );
+        assert.match(readFileSync(join(root, "aa/doc.md"), "utf8"), /Winner got here\./);
         unlinkSync(held);
         assertClean(root);
     });
@@ -762,10 +699,7 @@ describe("route-independent exclusion", () => {
         const raw = seed(root, "aa/doc.md", "A body.");
         const tool = createDocsTool({ lakes: createLakes([lakeSpec(root)]) });
         // The winner replaced the doc while the loser held revision A.
-        writeFileSync(
-            join(root, "aa/doc.md"),
-            raw.replace("A body.", "Winner got here."),
-        );
+        writeFileSync(join(root, "aa/doc.md"), raw.replace("A body.", "Winner got here."));
         const held = holdLock(join(root, "aa/doc.md"));
         unlinkSync(held);
 
@@ -777,10 +711,7 @@ describe("route-independent exclusion", () => {
 
         // Assert – a stale refusal after; the winner's bytes survive.
         assert.match(String(afterRelease.content), /changed since you read it/);
-        assert.match(
-            readFileSync(join(root, "aa/doc.md"), "utf8"),
-            /Winner got here\./,
-        );
+        assert.match(readFileSync(join(root, "aa/doc.md"), "utf8"), /Winner got here\./);
         assertClean(root);
     });
 
@@ -830,10 +761,7 @@ describe("route-independent exclusion", () => {
                 },
             }),
         });
-        await failing.execute(
-            replaceAdd("aa/doc.md", revisionOf(raw)) as never,
-            {} as never,
-        );
+        await failing.execute(replaceAdd("aa/doc.md", revisionOf(raw)) as never, {} as never);
         // A subsequent valid operation proceeds: nothing was poisoned.
         const recovered = createDocsTool({
             lakes: createLakes([lakeSpec(root)]),
@@ -898,10 +826,7 @@ describe("route-independent exclusion", () => {
         const inner = join(outer, "inner");
         mkdirSync(inner, { recursive: true });
         const tool = createDocsTool({
-            lakes: createLakes([
-                lakeSpec(outer, "outer"),
-                lakeSpec(inner, "inner"),
-            ]),
+            lakes: createLakes([lakeSpec(outer, "outer"), lakeSpec(inner, "inner")]),
         });
 
         // Act
@@ -1050,9 +975,7 @@ describe("exclusive temp publication", () => {
         // The published file is the winner's own fresh temp, never the stale
         // artefact reviewed by pathname: the only surviving `.tmp` is the
         // abandoned artifact, whose recovery stays manual (never auto-erased).
-        const temps = readdirSync(join(root, "aa")).filter((name) =>
-            name.endsWith(".tmp"),
-        );
+        const temps = readdirSync(join(root, "aa")).filter((name) => name.endsWith(".tmp"));
         assert.deepEqual(temps, [`${basename(target)}.${process.pid}.0.tmp`]);
     });
 
@@ -1078,10 +1001,7 @@ describe("exclusive temp publication", () => {
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /occupied by a symlink/);
         assert.deepEqual(readdirSync(outside), ["ledger.txt"]);
-        assert.equal(
-            readFileSync(join(outside, "ledger.txt"), "utf8"),
-            "external bytes\n",
-        );
+        assert.equal(readFileSync(join(outside, "ledger.txt"), "utf8"), "external bytes\n");
         assert.equal(readFileSync(join(root, "aa/doc.md"), "utf8"), raw);
         assert.equal(existsSync(join(root, ".docs-lock")), false);
     });
@@ -1119,10 +1039,7 @@ describe("exclusive temp publication", () => {
         // Assert
         assert.equal(symlinked.metadata?.written, false);
         assert.match(String(symlinked.content), /holds the target lock/);
-        assert.equal(
-            readFileSync(join(outside, "victim.md"), "utf8"),
-            "outside bytes\n",
-        );
+        assert.equal(readFileSync(join(outside, "victim.md"), "utf8"), "outside bytes\n");
         unlinkSync(lockPath);
         assertClean(root);
     });
@@ -1311,10 +1228,7 @@ describe("exclusive temp publication", () => {
             join(root, "aa/.docs-lock/decoy.md"),
             "---\nArea: aa\nKeywords: quorum\nSummary: Decoy.\n---\n# Decoy\n\n### Facts\n\n- x.\n",
         );
-        writeFileSync(
-            join(root, "aa/doc.md.operand.1.tmp"),
-            "# operand stub\n",
-        );
+        writeFileSync(join(root, "aa/doc.md.operand.1.tmp"), "# operand stub\n");
 
         // Act
         const [search, found, checked] = [
@@ -1329,10 +1243,7 @@ describe("exclusive temp publication", () => {
         assert.match(String(checked.content), /All 1 docs comply\./);
         // The fixtures were never consumed as knowledge; remove them, then
         // prove the suite leaves nothing extra behind.
-        const seeded = [
-            join(root, "aa/.docs-lock"),
-            join(root, "aa/doc.md.operand.1.tmp"),
-        ];
+        const seeded = [join(root, "aa/.docs-lock"), join(root, "aa/doc.md.operand.1.tmp")];
         for (const path of seeded) {
             rmSync(path, { recursive: true, force: true });
         }
@@ -1349,10 +1260,7 @@ describe("exclusive temp publication", () => {
         });
 
         // Act
-        const result = await tool.execute(
-            createAdd("Aliased") as never,
-            {} as never,
-        );
+        const result = await tool.execute(createAdd("Aliased") as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, true, String(result.content));
@@ -1376,10 +1284,7 @@ describe("exclusive temp publication", () => {
 
         // Act
         const [docLink, readLink, ancestor] = [
-            await tool.execute(
-                replaceAdd("aa/link.md", revisionOf(raw)) as never,
-                {} as never,
-            ),
+            await tool.execute(replaceAdd("aa/link.md", revisionOf(raw)) as never, {} as never),
             await tool.execute({ read: "aa/link.md" }, {} as never),
             await tool.execute(
                 replaceAdd("aa/jump/dive.md", revisionOf(raw)) as never,
@@ -1391,14 +1296,8 @@ describe("exclusive temp publication", () => {
         assert.equal(docLink.metadata?.written, false);
         assert.equal((readLink.metadata as { read?: string }).read, null);
         assert.equal(ancestor.metadata?.written, false);
-        assert.match(
-            String(docLink.content),
-            /crosses a symlink|not end in .md|no doc at/,
-        );
-        assert.equal(
-            readFileSync(join(outside, "elsewhere.md"), "utf8"),
-            "# elsewhere\n",
-        );
+        assert.match(String(docLink.content), /crosses a symlink|not end in .md|no doc at/);
+        assert.equal(readFileSync(join(outside, "elsewhere.md"), "utf8"), "# elsewhere\n");
         assertClean(root);
     });
 
@@ -1413,8 +1312,7 @@ describe("exclusive temp publication", () => {
             buffer: Uint8Array,
             offset: number,
             length: number,
-        ): number =>
-            writeSync(target, buffer as Buffer, offset, Math.min(length, 5));
+        ): number => writeSync(target, buffer as Buffer, offset, Math.min(length, 5));
         const contents = "x".repeat(37);
 
         // Act
@@ -1449,12 +1347,7 @@ describe("exclusive temp publication", () => {
 
         // Act & Assert
         assert.throws(
-            () =>
-                writeFullBytes(
-                    fd,
-                    "y".repeat(8),
-                    stallingWrite as typeof writeSync,
-                ),
+            () => writeFullBytes(fd, "y".repeat(8), stallingWrite as typeof writeSync),
             /stalled after 4/,
         );
 
@@ -1485,10 +1378,7 @@ describe("create failure recovery", () => {
         });
 
         // Act
-        const failed = await tool.execute(
-            createAdd("Crash") as never,
-            {} as never,
-        );
+        const failed = await tool.execute(createAdd("Crash") as never, {} as never);
 
         // Assert – refused, the operation's own partial doc removed, no lock
         // or temp left, and the path stays free for a deliberate retry.
@@ -1557,10 +1447,7 @@ describe("create failure recovery", () => {
         // Assert – the bound is the contract, the document is untouched, and
         // nothing was published under a name the operation did not own.
         assert.equal(result.metadata?.written, false);
-        assert.match(
-            String(result.content),
-            /every candidate temp name was occupied/,
-        );
+        assert.match(String(result.content), /every candidate temp name was occupied/);
         assert.equal(attempts, MAX_TEMP_ATTEMPTS);
         assert.equal(readFileSync(join(root, "aa/doc.md"), "utf8"), raw);
         assertClean(root);

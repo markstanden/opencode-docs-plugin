@@ -46,12 +46,7 @@ export interface Subprocess {
  * @param input.maxBuffer Maximum captured output size in bytes.
  * @returns The captured status and UTF-8 streams.
  */
-export function runSync({
-    command,
-    args = [],
-    cwd,
-    maxBuffer,
-}: RunSyncInput): CommandResult {
+export function runSync({ command, args = [], cwd, maxBuffer }: RunSyncInput): CommandResult {
     const result = spawnSync(command, [...args], {
         encoding: "utf8",
         env: gitProbeEnvironment(),

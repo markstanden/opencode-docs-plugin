@@ -1,19 +1,7 @@
 import { basename, dirname, join, normalize, relative } from "node:path";
-import {
-    existsSync,
-    list,
-    lstatSync,
-    mtimeMs,
-    readText,
-    realpathSync,
-} from "./adapters/fs.ts";
+import { existsSync, list, lstatSync, mtimeMs, readText, realpathSync } from "./adapters/fs.ts";
 import { runSync } from "./adapters/subprocess.ts";
-import {
-    toEntry,
-    type DocClass,
-    type DocEntry,
-    type LakeProfile,
-} from "./metadata.ts";
+import { toEntry, type DocClass, type DocEntry, type LakeProfile } from "./metadata.ts";
 import type { Dirent } from "node:fs";
 import {
     compareText,
@@ -37,10 +25,7 @@ export { README_EXCLUDED_DIRS } from "./collection-pure.ts";
  * @param paths Root-relative paths.
  * @returns A `YYYY-MM-DD` per known path.
  */
-export function gitDates(
-    cwd: string,
-    paths: readonly string[],
-): Map<string, string> {
+export function gitDates(cwd: string, paths: readonly string[]): Map<string, string> {
     const dates = new Map<string, string>();
     if (paths.length === 0) {
         return dates;
@@ -50,14 +35,7 @@ export function gitDates(
         // `--relative` keeps the output paths root-relative to `cwd`; without
         // it a lake rooted at `<repo>/docs` maps `docs/foo.md` while the
         // requested paths are `foo.md`, silently falling back to mtimes.
-        args: [
-            "log",
-            "--relative",
-            "--format=%cs",
-            "--name-only",
-            "--",
-            ...paths,
-        ],
+        args: ["log", "--relative", "--format=%cs", "--name-only", "--", ...paths],
         cwd,
         // The default 1MB cap silently truncates a long history's output, which
         // would drop every git date back to mtime — so give it room.
@@ -88,10 +66,7 @@ export function gitDates(
  * @param paths Root-relative paths.
  * @returns A date per path.
  */
-export function fallbackDates(
-    cwd: string,
-    paths: readonly string[],
-): Map<string, string> {
+export function fallbackDates(cwd: string, paths: readonly string[]): Map<string, string> {
     const dates = gitDates(cwd, paths);
     for (const path of paths) {
         if (dates.has(path)) {
@@ -100,9 +75,7 @@ export function fallbackDates(
         try {
             dates.set(
                 path,
-                new Date(mtimeMs({ path: join(cwd, path) }))
-                    .toISOString()
-                    .slice(0, 10),
+                new Date(mtimeMs({ path: join(cwd, path) })).toISOString().slice(0, 10),
             );
         } catch {
             dates.set(path, "");
@@ -167,15 +140,10 @@ function walkDocs(
  * @param options.skip Absolute roots of other lakes nested inside this one.
  * @returns Root-relative paths, ordered by path.
  */
-export function collectDocPaths(
-    root: string,
-    options: CollectOptions = {},
-): string[] {
+export function collectDocPaths(root: string, options: CollectOptions = {}): string[] {
     const profile = options.profile ?? "knowledge";
     const skip = options.skip ?? [];
-    const nested = skip.filter(
-        (other) => other !== root && isUnder(other, root),
-    );
+    const nested = skip.filter((other) => other !== root && isUnder(other, root));
     const paths: string[] = [];
     if (existsSync({ path: root })) {
         walkDocs(root, root, profile, nested, paths);
@@ -204,16 +172,11 @@ export function collectDocs(
     const paths = collectDocPaths(root, options);
     const dates = resolve(paths);
     return paths.map((path) =>
-        toEntry(
-            path,
-            readText({ path: join(root, path) }),
-            dates.get(path) ?? "",
-            {
-                lake: options.lake ?? "",
-                class: options.class ?? (profile === "wiki" ? "wiki" : "repo"),
-                profile,
-            },
-        ),
+        toEntry(path, readText({ path: join(root, path) }), dates.get(path) ?? "", {
+            lake: options.lake ?? "",
+            class: options.class ?? (profile === "wiki" ? "wiki" : "repo"),
+            profile,
+        }),
     );
 }
 
@@ -259,16 +222,11 @@ export function realPathOf(path: string): string {
  * @param skip Absolute roots whose READMEs are collected elsewhere.
  * @returns Project-relative README paths, ordered by path.
  */
-export function readmePaths(
-    location: string,
-    skip: readonly string[] = [],
-): string[] {
+export function readmePaths(location: string, skip: readonly string[] = []): string[] {
     const candidates = gitReadmePaths(location) ?? walkedReadmePaths(location);
     return candidates
         .filter((path) => isContainedRegularFile(location, path))
-        .filter(
-            (path) => !skip.some((root) => isUnder(join(location, path), root)),
-        )
+        .filter((path) => !skip.some((root) => isUnder(join(location, path), root)))
         .sort(compareText);
 }
 
@@ -299,10 +257,7 @@ export function isRealDirectory(path: string): boolean {
  * @param relativePath A project-relative README candidate path.
  * @returns True only for a fully contained regular file.
  */
-export function isContainedRegularFile(
-    location: string,
-    relativePath: string,
-): boolean {
+export function isContainedRegularFile(location: string, relativePath: string): boolean {
     const parts = relativePath.split("/");
     const leaf = parts.pop() ?? "";
     let current = location;
@@ -333,11 +288,7 @@ export function gitReadmePaths(location: string): string[] | undefined {
 }
 
 /** Walk one directory, appending its README paths under `location`. */
-function walkReadmes(
-    directory: string,
-    location: string,
-    paths: string[],
-): void {
+function walkReadmes(directory: string, location: string, paths: string[]): void {
     for (const item of readDirectory(directory)) {
         const path = join(directory, item.name);
         if (item.isDirectory()) {
@@ -379,15 +330,10 @@ export function collectReadmes(
     const paths = readmePaths(location, skip);
     const dates = resolve(paths);
     return paths.map((path) =>
-        toEntry(
-            path,
-            readText({ path: join(location, path) }),
-            dates.get(path) ?? "",
-            {
-                lake: options.lake ?? "",
-                class: options.class ?? "instructions",
-            },
-        ),
+        toEntry(path, readText({ path: join(location, path) }), dates.get(path) ?? "", {
+            lake: options.lake ?? "",
+            class: options.class ?? "instructions",
+        }),
     );
 }
 

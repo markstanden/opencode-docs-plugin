@@ -1,13 +1,6 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import plugin from "../src/index.ts";
@@ -45,10 +38,7 @@ interface Harness {
  * that records every `add`, each `hook` records its callback, and
  * `session.prompt` records what the command sent.
  */
-async function setup(
-    directory: string,
-    options: Record<string, unknown> = {},
-): Promise<Harness> {
+async function setup(directory: string, options: Record<string, unknown> = {}): Promise<Harness> {
     const added: Harness = {
         tools: [],
         commands: [],
@@ -79,8 +69,7 @@ async function setup(
         skill: domain(added.skills, {}),
         session: {
             ...hookOf(added.sessionHooks),
-            prompt: async (input: { text: string }) =>
-                void added.sent.push(input.text),
+            prompt: async (input: { text: string }) => void added.sent.push(input.text),
         },
     };
 
@@ -143,10 +132,7 @@ describe("setup", () => {
         mkdirSync(join(dir, "docs"), { recursive: true });
         const added = await setup(dir);
         const tool = added.tools[0] as {
-            execute: (
-                input: unknown,
-                context: unknown,
-            ) => Promise<{ content: unknown }>;
+            execute: (input: unknown, context: unknown) => Promise<{ content: unknown }>;
         };
 
         // Act
@@ -262,20 +248,14 @@ describe("setup", () => {
         );
         const added = await setup(dir, { root: lake });
         const tool = added.tools[0] as {
-            execute: (
-                input: unknown,
-                context: unknown,
-            ) => Promise<{ content: unknown }>;
+            execute: (input: unknown, context: unknown) => Promise<{ content: unknown }>;
         };
 
         // Act
         const result = await tool.execute({ search: "widget" }, {} as never);
 
         // Assert
-        assert.match(
-            String(result.content),
-            /\binstructions:packages\/api\/README\.md/,
-        );
+        assert.match(String(result.content), /\binstructions:packages\/api\/README\.md/);
     });
 
     it("keeps local READMEs out of the convention check", async () => {
@@ -319,10 +299,7 @@ describe("setup", () => {
         );
         const added = await setup(dir);
         const tool = added.tools[0] as {
-            execute: (
-                input: unknown,
-                context: unknown,
-            ) => Promise<{ content: unknown }>;
+            execute: (input: unknown, context: unknown) => Promise<{ content: unknown }>;
         };
 
         // Act
@@ -337,9 +314,7 @@ describe("setup", () => {
     it("appends the miss nudge to content parts", async () => {
         // Arrange
         const added = await setup(tempDir());
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
         const event = {
             tool: "grep",
             status: "completed",
@@ -356,18 +331,13 @@ describe("setup", () => {
         // Assert
         const content = (event.result as { content: unknown }).content;
         assert.ok(Array.isArray(content));
-        assert.match(
-            String((content as Array<{ text: string }>).at(-1)?.text),
-            /`docs search`/,
-        );
+        assert.match(String((content as Array<{ text: string }>).at(-1)?.text), /`docs search`/);
     });
 
     it("appends the nudge to a result with no content", async () => {
         // Arrange – a completed miss whose result carries no content field.
         const added = await setup(tempDir());
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
         const event = {
             tool: "glob",
             status: "completed",
@@ -389,9 +359,7 @@ describe("setup", () => {
     it("stays quiet when the hook event is malformed", async () => {
         // Arrange
         const added = await setup(tempDir());
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
 
         // Act & Assert
         await assert.doesNotReject(async () => {
@@ -409,10 +377,7 @@ describe("setup", () => {
         // Arrange
         const dir = tempDir();
         const wiki = tempDir();
-        writeFileSync(
-            join(wiki, "page.md"),
-            "# Page\n\nA unique wiki phrase zqx9.\n",
-        );
+        writeFileSync(join(wiki, "page.md"), "# Page\n\nA unique wiki phrase zqx9.\n");
         const base = join(tempDir(), "lakes.json");
         writeFileSync(
             base,
@@ -442,10 +407,7 @@ describe("setup", () => {
         // Arrange
         const dir = tempDir();
         const wiki = tempDir();
-        writeFileSync(
-            join(wiki, "page.md"),
-            "# Page\n\nA unique wiki phrase zqx9.\n",
-        );
+        writeFileSync(join(wiki, "page.md"), "# Page\n\nA unique wiki phrase zqx9.\n");
         const base = join(tempDir(), "lakes.json");
         writeFileSync(
             base,
@@ -489,9 +451,7 @@ describe("setup", () => {
     it("nudges a grep miss once per session through the tool hook", async () => {
         // Arrange
         const added = await setup(tempDir());
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
         const event = {
             tool: "grep",
             status: "completed",
@@ -516,9 +476,7 @@ describe("setup", () => {
     it("does not nudge an errored call through the tool hook", async () => {
         // Arrange
         const added = await setup(tempDir());
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
         const event = {
             tool: "grep",
             status: "error",
@@ -537,9 +495,7 @@ describe("setup", () => {
     it("stays quiet once the session has used the docs tool", async () => {
         // Arrange
         const added = await setup(tempDir());
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
         await hook({
             tool: "docs",
             status: "completed",
@@ -580,9 +536,7 @@ describe("setup", () => {
             input: {},
             result: { content: "No matches found" },
         };
-        const hook = added.toolHooks["execute.after"] as (
-            event: never,
-        ) => unknown;
+        const hook = added.toolHooks["execute.after"] as (event: never) => unknown;
 
         // Act
         await hook(miss as never);
@@ -594,9 +548,7 @@ describe("setup", () => {
     it("injects the record nudge into compaction requests", async () => {
         // Arrange
         const added = await setup(tempDir());
-        const hook = added.sessionHooks["compaction"] as (
-            input: never,
-        ) => unknown;
+        const hook = added.sessionHooks["compaction"] as (input: never) => unknown;
         const compaction = { system: [] as unknown[] };
 
         // Act
@@ -621,9 +573,6 @@ describe("setup", () => {
 
     it("throws at setup on a non-boolean nudge", async () => {
         // Act & Assert
-        await assert.rejects(
-            setup(tempDir(), { nudge: "off" }),
-            /must be a boolean/,
-        );
+        await assert.rejects(setup(tempDir(), { nudge: "off" }), /must be a boolean/);
     });
 });

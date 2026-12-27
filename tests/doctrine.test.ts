@@ -61,10 +61,7 @@ describe("convention alignment", () => {
             it("names every excluded area", () => {
                 // Act & Assert
                 for (const area of EXCLUDED_AREAS) {
-                    assert.ok(
-                        text.includes(`${area}/`),
-                        `${file} does not name the ${area}/ area`,
-                    );
+                    assert.ok(text.includes(`${area}/`), `${file} does not name the ${area}/ area`);
                 }
             });
 
@@ -73,10 +70,7 @@ describe("convention alignment", () => {
                 const floor = "`MIN_TERM_LENGTH` (" + MIN_TERM_LENGTH + ")";
 
                 // Act & Assert
-                assert.ok(
-                    text.includes(floor),
-                    `${file} does not state ${floor}`,
-                );
+                assert.ok(text.includes(floor), `${file} does not state ${floor}`);
             });
 
             // Why use assertion-in-loop here: every label in the declared
@@ -93,10 +87,7 @@ describe("convention alignment", () => {
 
                 // Act & Assert
                 for (const [label, value] of pairs) {
-                    assert.ok(
-                        text.includes(label),
-                        `${file} does not name the ${label} scope`,
-                    );
+                    assert.ok(text.includes(label), `${file} does not name the ${label} scope`);
                     assert.ok(
                         text.includes(`\`${value}\``),
                         `${file} does not state the ${label} config value`,

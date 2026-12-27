@@ -123,7 +123,7 @@ modified. Original campaign revision `0f75a84…`, new evaluator `4b75b58…`,
 input hashes recorded per case.
 
 - Crouton W01 `crut-nat-r2`: before **invalid** — `unrelated change(s)…
-added lakes/docs/.docs-lock (dir)`; after the deterministic gate **passes**
+  added lakes/docs/.docs-lock (dir)`; after the deterministic gate **passes**
   (stub judge, so no semantic pass is claimed). This is the lock fix against
   the original evidence.
 - DeepSeek R02 `dv4f-nat-r1` and W02 `dv4f-nat-r2`: still **invalid** with

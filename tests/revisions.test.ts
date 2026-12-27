@@ -19,12 +19,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import {
-    createDocsTool,
-    createLakes,
-    revisionOf,
-    type LakeSpec,
-} from "../src/index.ts";
+import { createDocsTool, createLakes, revisionOf, type LakeSpec } from "../src/index.ts";
 
 const cleanups: string[] = [];
 
@@ -68,11 +63,7 @@ function seed(root: string, path: string, title = "Seed"): string {
     return raw;
 }
 
-function replacePayload(
-    path: string,
-    revision: string,
-    title = "Seed",
-): Record<string, unknown> {
+function replacePayload(path: string, revision: string, title = "Seed"): Record<string, unknown> {
     return {
         mode: "replace",
         path,
@@ -89,20 +80,13 @@ function assertClean(root: string): void {
             const path = join(dir, item.name);
             if (item.isDirectory()) {
                 if (item.name === ".docs-lock") {
-                    assert.deepEqual(
-                        readdirSync(path),
-                        [],
-                        `lock files left behind in ${path}`,
-                    );
+                    assert.deepEqual(readdirSync(path), [], `lock files left behind in ${path}`);
                 } else {
                     walk(path);
                 }
                 continue;
             }
-            assert.ok(
-                !item.name.endsWith(".tmp"),
-                `stray temp file at ${path}`,
-            );
+            assert.ok(!item.name.endsWith(".tmp"), `stray temp file at ${path}`);
         }
     };
     if (existsSync(root)) {
@@ -121,10 +105,7 @@ describe("revision tokens", () => {
         const tool = toolOf([lake]);
 
         // Act
-        const result = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
 
         // Assert – the tool's token equals sha256sum over the exact bytes,
         // and the metadata carries the resolved target.
@@ -155,16 +136,10 @@ describe("revision tokens", () => {
         seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
 
-        const first = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const first = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
 
         // Act
-        const second = await tool.execute(
-            { read: "aa/doc.md" } as never,
-            {} as never,
-        );
+        const second = await tool.execute({ read: "aa/doc.md" } as never, {} as never);
 
         // Assert
         assert.equal(
@@ -207,16 +182,10 @@ describe("revision tokens", () => {
         const tool = toolOf([wiki]);
 
         // Act
-        const result = await tool.execute(
-            { read: "wiki:page.md" } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ read: "wiki:page.md" } as never, {} as never);
 
         // Assert
-        assert.equal(
-            (result.metadata as { revision?: string }).revision,
-            undefined,
-        );
+        assert.equal((result.metadata as { revision?: string }).revision, undefined);
         assert.match(String(result.content), /# Page/);
     });
 });
@@ -250,10 +219,7 @@ describe("stale-replacement protection", () => {
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
-        const other = raw.replace(
-            "Original body",
-            "Another writer got here first",
-        );
+        const other = raw.replace("Original body", "Another writer got here first");
         writeFileSync(join(lake.root, "aa/doc.md"), other);
 
         // Act
@@ -273,10 +239,7 @@ describe("stale-replacement protection", () => {
 
     for (const [name, add] of [
         ["absent", { path: "aa/doc.md", mode: "replace" }],
-        [
-            "malformed",
-            { path: "aa/doc.md", mode: "replace", expectedRevision: "zzz" },
-        ],
+        ["malformed", { path: "aa/doc.md", mode: "replace", expectedRevision: "zzz" }],
         [
             "wrongly-valued",
             {
@@ -311,10 +274,7 @@ describe("stale-replacement protection", () => {
 
             // Assert
             assert.equal(result.metadata?.written, false, name);
-            assert.equal(
-                readFileSync(join(lake.root, "aa/doc.md"), "utf8"),
-                before,
-            );
+            assert.equal(readFileSync(join(lake.root, "aa/doc.md"), "utf8"), before);
         });
     }
 
@@ -345,10 +305,7 @@ describe("stale-replacement protection", () => {
         const lake = spec();
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
-        renameSync(
-            join(lake.root, "aa/doc.md"),
-            join(lake.root, "aa/moved.md"),
-        );
+        renameSync(join(lake.root, "aa/doc.md"), join(lake.root, "aa/moved.md"));
 
         // Act
         const result = await tool.execute(
@@ -362,10 +319,7 @@ describe("stale-replacement protection", () => {
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /no doc at/);
         assert.equal(existsSync(join(lake.root, "aa/doc.md")), false);
-        assert.match(
-            readFileSync(join(lake.root, "aa/moved.md"), "utf8"),
-            /# Seed/,
-        );
+        assert.match(readFileSync(join(lake.root, "aa/moved.md"), "utf8"), /# Seed/);
     });
 
     it("checks the selected lake's bytes, not another lake's (R09)", async () => {
@@ -388,10 +342,7 @@ describe("stale-replacement protection", () => {
         // Assert – beta replaced against its own bytes; alpha untouched.
         assert.equal(result.metadata?.written, true);
         assert.equal(result.metadata?.lake, "beta");
-        assert.match(
-            readFileSync(join(beta.root, "aa/doc.md"), "utf8"),
-            /Beta next/,
-        );
+        assert.match(readFileSync(join(beta.root, "aa/doc.md"), "utf8"), /Beta next/);
         assert.equal(readFileSync(join(alpha.root, "aa/doc.md"), "utf8"), aRaw);
     });
 
@@ -417,10 +368,7 @@ describe("stale-replacement protection", () => {
         // Whole-file hashing: a front-matter-only edit stales the token.
         assert.equal(result.metadata?.written, false);
         assert.match(String(result.content), /changed since you read it/);
-        assert.match(
-            readFileSync(join(lake.root, "aa/doc.md"), "utf8"),
-            /Re-summarised/,
-        );
+        assert.match(readFileSync(join(lake.root, "aa/doc.md"), "utf8"), /Re-summarised/);
     });
 
     it("protects two instances in one process without deadlock (R12)", async () => {
@@ -491,10 +439,7 @@ describe("stale-replacement protection", () => {
         };
 
         // Act
-        const result = await tool.execute(
-            { add: payload } as never,
-            {} as never,
-        );
+        const result = await tool.execute({ add: payload } as never, {} as never);
 
         // Assert
         assert.equal(result.metadata?.written, false);
@@ -510,21 +455,12 @@ describe("stale-replacement protection", () => {
         const raw = seed(lake.root, "aa/doc.md");
         const tool = toolOf([lake]);
         const target = join(lake.root, "aa/doc.md");
-        const key = createHash("sha256")
-            .update(realpathSync(target), "utf8")
-            .digest("hex");
-        const lockPath = join(
-            dirname(realpathSync(target)),
-            ".docs-lock",
-            `${key}.lock`,
-        );
+        const key = createHash("sha256").update(realpathSync(target), "utf8").digest("hex");
+        const lockPath = join(dirname(realpathSync(target)), ".docs-lock", `${key}.lock`);
         mkdirSync(join(dirname(realpathSync(target)), ".docs-lock"), {
             recursive: true,
         });
-        writeFileSync(
-            lockPath,
-            JSON.stringify({ pid: process.pid, acquiredAt: "now" }),
-        );
+        writeFileSync(lockPath, JSON.stringify({ pid: process.pid, acquiredAt: "now" }));
 
         // Act
         const attempt = await tool.execute(
@@ -571,10 +507,7 @@ describe("stale-replacement protection", () => {
         // Assert
         assert.equal(symlinked.metadata?.written, false);
         assert.equal(traversal.metadata?.written, false);
-        assert.equal(
-            readFileSync(join(outside, "evil.md"), "utf8"),
-            "# outside\n",
-        );
+        assert.equal(readFileSync(join(outside, "evil.md"), "utf8"), "# outside\n");
         assert.ok(lstatSync(join(lake.root, "aa/link.md")).isSymbolicLink());
     });
 
@@ -687,17 +620,12 @@ function barrier(participants: number): {
     go: string;
 } {
     const run = tempDir();
-    const ready = Array.from({ length: participants }, (_, index) =>
-        join(run, `ready-${index}`),
-    );
+    const ready = Array.from({ length: participants }, (_, index) => join(run, `ready-${index}`));
     return { run, ready, go: join(run, "go") };
 }
 
 /** Bounded wait for every child's ready signal, then open the barrier. */
-async function openBarrier(
-    run: string,
-    ready: readonly string[],
-): Promise<void> {
+async function openBarrier(run: string, ready: readonly string[]): Promise<void> {
     const deadline = Date.now() + 30000;
     for (;;) {
         if (ready.every((path) => existsSync(path))) {
@@ -749,9 +677,7 @@ describe("cross-process publication", () => {
 
         // Assert – exactly one winner; the stored bytes are one entire
         // submitted version, never a mixture; the loser refuses.
-        const winners = results.filter(
-            (result) => result.metadata?.written === true,
-        );
+        const winners = results.filter((result) => result.metadata?.written === true);
         assert.equal(winners.length, 1);
         const stored = readFileSync(join(lake.root, "aa/doc.md"), "utf8");
         const holding = candidates.filter((candidate) =>
@@ -761,9 +687,7 @@ describe("cross-process publication", () => {
         assert.equal(stored.endsWith(`${holding[0]?.racer} body.\n`), true);
         // The loser refuses bounded — staleness, an existing target, or a
         // busy lock it arrived during — and never overwrites or waits.
-        const loser = results.find(
-            (result) => result.metadata?.written !== true,
-        );
+        const loser = results.find((result) => result.metadata?.written !== true);
         assert.match(
             String(loser?.content ?? ""),
             /changed since you read it|already exists|holds the target lock/,
@@ -808,9 +732,7 @@ describe("cross-process publication", () => {
         const results = await Promise.all(children);
 
         // Assert
-        const winners = results.filter(
-            (result) => result.metadata?.written === true,
-        );
+        const winners = results.filter((result) => result.metadata?.written === true);
         assert.equal(winners.length, 1);
         const stored = readFileSync(join(lake.root, "aa/raced.md"), "utf8");
         assert.match(stored, /^---\nArea: aa\n/);

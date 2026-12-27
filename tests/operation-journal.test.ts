@@ -8,11 +8,7 @@ import { createHmac } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-    createDocsTool,
-    OPERATION_JOURNAL_ENV,
-    OPERATION_JOURNAL_KEY_ENV,
-} from "../src/index.ts";
+import { createDocsTool, OPERATION_JOURNAL_ENV, OPERATION_JOURNAL_KEY_ENV } from "../src/index.ts";
 
 const KEY = "test-only-journal-key";
 
@@ -26,10 +22,7 @@ function journalPath(): { path: string; cleanup: () => void } {
 }
 
 /** Run one tool call with the journal path and key set, restoring them after. */
-async function withJournal<T>(
-    path: string | undefined,
-    action: () => Promise<T>,
-): Promise<T> {
+async function withJournal<T>(path: string | undefined, action: () => Promise<T>): Promise<T> {
     const previousPath = process.env[OPERATION_JOURNAL_ENV];
     const previousKey = process.env[OPERATION_JOURNAL_KEY_ENV];
     if (path === undefined) {
@@ -42,8 +35,7 @@ async function withJournal<T>(
     try {
         return await action();
     } finally {
-        if (previousPath === undefined)
-            delete process.env[OPERATION_JOURNAL_ENV];
+        if (previousPath === undefined) delete process.env[OPERATION_JOURNAL_ENV];
         else process.env[OPERATION_JOURNAL_ENV] = previousPath;
         if (previousKey === undefined) {
             delete process.env[OPERATION_JOURNAL_KEY_ENV];
@@ -58,9 +50,7 @@ test("journal: unset means silence, not an empty file", async () => {
     const journal = journalPath();
     const tool = createDocsTool({ lakes: [] });
     // Act
-    await withJournal(undefined, () =>
-        tool.execute({ search: "help" }, {} as never),
-    );
+    await withJournal(undefined, () => tool.execute({ search: "help" }, {} as never));
     // Assert
     assert.equal(existsSync(journal.path), false);
     journal.cleanup();
@@ -118,10 +108,7 @@ for (const [label, configure] of [
 test("journal: a served Code Mode twin call records signed tool, input and result", async () => {
     // Arrange
     const journal = journalPath();
-    const twin = createDocsTool(
-        { lakes: [] },
-        { name: "docs_search", codemode: true },
-    );
+    const twin = createDocsTool({ lakes: [] }, { name: "docs_search", codemode: true });
     // Act
     const result = await withJournal(journal.path, () =>
         twin.execute({ search: "help" }, {
@@ -131,9 +118,7 @@ test("journal: a served Code Mode twin call records signed tool, input and resul
         } as never),
     );
     // Assert
-    const lines = readFileSync(journal.path, "utf8")
-        .split("\n")
-        .filter(Boolean);
+    const lines = readFileSync(journal.path, "utf8").split("\n").filter(Boolean);
     assert.equal(lines.length, 1);
     const record = JSON.parse(lines[0] ?? "{}");
     assert.equal(record.schemaVersion, 1);
@@ -166,16 +151,11 @@ test("journal: a thrown call is recorded as an error and rethrown", async () => 
     });
     // Act & Assert
     await withJournal(journal.path, async () => {
-        await assert.rejects(
-            tool.execute({ search: "anything" }, {} as never),
-            /boom/,
-        );
+        await assert.rejects(tool.execute({ search: "anything" }, {} as never), /boom/);
     });
 
     // Assert
-    const record = JSON.parse(
-        readFileSync(journal.path, "utf8").split("\n")[0] ?? "{}",
-    );
+    const record = JSON.parse(readFileSync(journal.path, "utf8").split("\n")[0] ?? "{}");
     assert.equal(record.status, "error");
     assert.match(record.error, /boom/);
     assert.equal(record.result, undefined);

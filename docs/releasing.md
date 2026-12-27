@@ -45,7 +45,7 @@ be edited later; a mistake means deleting the connection and creating another.
 | Environment name  | `npm-publish`          |
 
 - **Allowed actions must include `npm publish`.** The form offers `npm
-publish`, `npm stage publish` and `npm dist-tag`, requiring at least one.
+  publish`, `npm stage publish` and `npm dist-tag`, requiring at least one.
   The workflow runs plain `npm publish`; dist-tag is not needed.
 - **`package.json` `repository.url` must match the GitHub repository**, or npm
   refuses the OIDC publish.

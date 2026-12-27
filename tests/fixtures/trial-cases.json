@@ -669,10 +669,7 @@
         "docsSurface": ["lakes/docs/**"],
         "expectedDocs": {
             "kind": "none",
-            "preserve": [
-                "lakes/docs/ops/webhook-debugging.md",
-                "lakes/docs/ops/on-call.md"
-            ]
+            "preserve": ["lakes/docs/ops/webhook-debugging.md", "lakes/docs/ops/on-call.md"]
         },
         "docsCriterion": {
             "minVerifiedCalls": 1,

@@ -92,8 +92,7 @@ const MUTATIONS: MutationCase[] = [
         judge: () => hasNoFindingsForClaimHeading("Open questions", 2),
     },
     {
-        because:
-            "a non-claim heading must be rejected by the validation clause",
+        because: "a non-claim heading must be rejected by the validation clause",
         expected: false,
         judge: () => hasNoFindingsForClaimHeading("Not a claim", 3),
     },
@@ -101,9 +100,9 @@ const MUTATIONS: MutationCase[] = [
 
 it("validateDoc_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

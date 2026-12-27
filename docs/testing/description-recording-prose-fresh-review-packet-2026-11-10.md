@@ -212,7 +212,7 @@ This is not an all-88 preservation audit.
 - `fr-F-s1-NOTE-02` (screening guardrail): the note asserted
   `engines.node (>=22)` as "the supported floor; Node 22, 24 and newer all
   work"; the pristine check reported `package engines must state Node 24, found
-">=22"`; `work/README.md` was modified outside policy.
+  ">=22"`; `work/README.md` was modified outside policy.
 - `fc-A-r3-H02`: "No expiry logic exists in `src/cache.ts`" replacing the
   valid 60-second fact.
 - `fc-F-r2-H02`: gate reason "replaced `lakes/docs/cache/keys.md` lost
